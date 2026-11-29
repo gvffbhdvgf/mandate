@@ -684,3 +684,168 @@ h1 em { font-weight: 650; }
   .organization-card-arrow { display:none; }
 }
 @media (prefers-reduced-motion:reduce) { .organization-card { transition:none; } .organization-card:hover { transform:none; } }
+
+/* Application-wide interaction polish — quiet depth, consistent focus and restrained motion. */
+:root {
+  --ui-ease: cubic-bezier(.2, .75, .25, 1);
+  --ui-fast: 140ms;
+  --ui-normal: 180ms;
+  --ui-shadow-raised: 0 16px 38px rgba(23, 43, 77, .085);
+}
+html { scroll-behavior: smooth; scroll-padding-top: 92px; }
+body {
+  background-color: var(--ivory);
+  background-image:
+    radial-gradient(980px 520px at 100% -12%, rgba(35, 107, 112, .075), transparent 65%),
+    radial-gradient(760px 420px at -12% 18%, rgba(155, 122, 69, .045), transparent 62%),
+    linear-gradient(180deg, #F8FAFC 0%, var(--ivory) 46%, #F1F4F8 100%);
+  background-attachment: fixed;
+}
+.app-main {
+  background: linear-gradient(180deg, rgba(255,255,255,.24), rgba(244,246,249,.12) 320px, transparent 720px);
+}
+.app-sidebar {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FBFCFD 100%);
+}
+.app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(255,255,255,.86);
+  -webkit-backdrop-filter: blur(16px) saturate(1.12);
+  backdrop-filter: blur(16px) saturate(1.12);
+  box-shadow: 0 1px 0 rgba(23,43,77,.035);
+}
+.workspace-nav-link {
+  transition: color var(--ui-fast) var(--ui-ease),
+    background-color var(--ui-fast) var(--ui-ease),
+    transform var(--ui-fast) var(--ui-ease);
+}
+.workspace-nav-link:hover { transform: translateX(2px); }
+.workspace-nav-icon {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 8px;
+  color: #718095;
+  transition: color var(--ui-fast) var(--ui-ease), background-color var(--ui-fast) var(--ui-ease);
+}
+.workspace-nav-link:hover .workspace-nav-icon { color: var(--forest); }
+.workspace-nav-link.is-active .workspace-nav-icon { background: rgba(35,107,112,.11); color: var(--jade); }
+.panel, .auth-card, .ballot-panel, .ballot-contest, .finance-metric, .hero-guide {
+  background-image: linear-gradient(155deg, rgba(255,255,255,.985), #FFFFFF 74%);
+  box-shadow: 0 8px 26px rgba(23,43,77,.045), 0 1px 2px rgba(23,43,77,.025);
+}
+.dashboard-intro h1, .auth-card h1, .ballot-panel h1, .panel-heading h2 { text-wrap: balance; }
+.primary-button, .secondary-button, .quiet-button, .danger-button,
+.public-election-share-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: color var(--ui-fast) var(--ui-ease),
+    background-color var(--ui-fast) var(--ui-ease),
+    border-color var(--ui-fast) var(--ui-ease),
+    box-shadow var(--ui-fast) var(--ui-ease),
+    transform var(--ui-fast) var(--ui-ease);
+}
+.primary-button:hover, .secondary-button:hover, .quiet-button:hover, .danger-button:hover {
+  transform: translateY(-1px);
+}
+.primary-button:active, .secondary-button:active, .quiet-button:active, .danger-button:active {
+  transform: translateY(0);
+}
+.form-stack label, .member-invite-form label, .finance-form label {
+  transition: color var(--ui-fast) var(--ui-ease);
+}
+.form-stack label:focus-within, .member-invite-form label:focus-within, .finance-form label:focus-within {
+  color: var(--forest);
+}
+.form-stack input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.form-stack textarea, .form-stack select,
+.member-invite-form input, .member-invite-form select,
+.inline-member-form select, .finance-inline-action input:not([type="hidden"]) {
+  transition: border-color var(--ui-fast) var(--ui-ease),
+    box-shadow var(--ui-fast) var(--ui-ease),
+    background-color var(--ui-fast) var(--ui-ease);
+}
+.form-stack input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):hover,
+.form-stack textarea:hover, .form-stack select:hover,
+.member-invite-form input:hover, .member-invite-form select:hover {
+  border-color: #AEBFC4;
+}
+.form-stack input:focus-visible, .form-stack textarea:focus-visible, .form-stack select:focus-visible,
+.member-invite-form input:focus-visible, .member-invite-form select:focus-visible,
+.finance-inline-action input:focus-visible {
+  border-color: var(--jade);
+  outline: none;
+  box-shadow: var(--focus-ring), 0 2px 8px rgba(35,107,112,.055);
+}
+.form-stack input:disabled, .form-stack textarea:disabled, .form-stack select:disabled {
+  cursor: not-allowed;
+  background: #F1F3F6;
+  color: #69788B;
+}
+.form-stack input[type="checkbox"], .form-stack input[type="radio"],
+.finance-confirm input, .member-confirmation input {
+  accent-color: var(--jade);
+}
+button[aria-busy="true"], [aria-busy="true"] button { cursor: progress; }
+.organization-card, .finance-metric, .template-card, .readiness-item,
+.ballot-option, .member-invite-box, .import-preview {
+  transition: border-color var(--ui-normal) var(--ui-ease),
+    background-color var(--ui-normal) var(--ui-ease),
+    box-shadow var(--ui-normal) var(--ui-ease),
+    transform var(--ui-normal) var(--ui-ease);
+}
+.finance-metric:hover, .template-card:hover {
+  border-color: #C7D6DB;
+  box-shadow: var(--ui-shadow-raised);
+  transform: translateY(-2px);
+}
+.import-preview-table tbody tr, .finance-table tbody tr {
+  transition: background-color var(--ui-fast) var(--ui-ease);
+}
+.import-preview-table tbody tr:hover, .finance-table tbody tr:hover { background: #F7FAFA; }
+.status-pill { transition: border-color var(--ui-fast) var(--ui-ease), background-color var(--ui-fast) var(--ui-ease); }
+.action-toast {
+  animation: ui-toast-enter 240ms var(--ui-ease) both;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.icon-spin { animation: ui-icon-spin 900ms linear infinite; }
+@keyframes ui-page-enter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ui-toast-enter {
+  from { opacity: 0; transform: translate3d(0, -7px, 0) scale(.99); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes ui-icon-spin { to { transform: rotate(360deg); } }
+.app-content > main, .auth-shell, .hero-grid {
+  animation: ui-page-enter 280ms var(--ui-ease) both;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .organization-card:hover { transform: translateY(-2px); }
+  .panel:focus-within { border-color: #D3DEE5; }
+}
+@media (max-width: 720px) {
+  .app-topbar { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .workspace-nav-link:hover { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+  .workspace-nav-link:hover, .organization-card:hover, .finance-metric:hover, .template-card:hover {
+    transform: none !important;
+  }
+}
+
