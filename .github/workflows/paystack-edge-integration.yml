@@ -45,6 +45,10 @@ jobs:
           deno check --node-modules-dir=none supabase/functions/public-vote-credit-intent/index.ts
           deno check --node-modules-dir=none supabase/functions/paystack-settlement-import/index.ts
           deno check --node-modules-dir=none supabase/functions/paystack-disbursements/index.ts
+          deno check --node-modules-dir=none supabase/functions/_shared/senderkit-auth.ts
+          deno check --node-modules-dir=none supabase/functions/send-auth-emails/index.ts
 
-      - name: Test Paystack webhook signature verification
-        run: deno test --node-modules-dir=none --allow-env supabase/functions/_shared/paystack.test.ts
+      - name: Test Paystack and SenderKit webhook helpers
+        run: |
+          deno test --node-modules-dir=none --allow-env supabase/functions/_shared/paystack.test.ts
+          deno test --node-modules-dir=none supabase/functions/send-auth-emails/index_test.ts
