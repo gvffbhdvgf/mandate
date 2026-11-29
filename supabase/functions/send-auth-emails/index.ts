@@ -145,7 +145,6 @@ function makeDeliveries(payload: SendEmailHookPayload, webhookId: string): Deliv
     // Without secure email change, Supabase sends a single confirmation to the new address.
     const recipient = newEmail || email;
     const singleHash = tokenHash || tokenHashNew;
-    const singleToken = token || tokenNew;
     if (!recipient || !singleHash) throw new Error("EMAIL_CHANGE_PAYLOAD_INCOMPLETE");
     return [{
       template: "supabase-email-change",
