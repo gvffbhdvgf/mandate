@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { castPublicPaidBallot } from "../../actions/public-vote";
+import { AppIcon } from "../../components/ui-icon";
 
 type BallotContext = {
   election: { title: string; slug: string; endsAt: string; timezone: string };
@@ -89,7 +90,7 @@ function PaidContest({
       {maxCredits < 1 ? (
         <div className="form-stack">
           <p className="form-hint">No voting credits remain.</p>
-          <Link className="primary-button" href={`/public-vote/${slug}`}>Purchase more credits</Link>
+          <Link className="primary-button" href={`/public-vote/${slug}`}><AppIcon name="credit-card" size={15} /> Purchase more credits</Link>
         </div>
       ) : (
         <form className="form-stack" onSubmit={submit}>
@@ -131,7 +132,7 @@ function PaidContest({
             />
           </label>
           <button className="primary-button" disabled={pending || !optionId}>
-            {pending ? "Recording ballot…" : "Confirm and cast ballot"}
+            {pending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Recording ballot…</> : <><AppIcon name="check" size={15} /> Confirm and cast ballot</>}
           </button>
         </form>
       )}
