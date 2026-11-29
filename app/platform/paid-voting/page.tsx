@@ -6,6 +6,7 @@ import {
   recordPlatformPaidVotingRequirementAction,
 } from "../../actions/platform";
 import { WorkspaceShell } from "../../components/workspace-shell";
+import { AppIcon } from "../../components/ui-icon";
 import { createSupabaseServerClient } from "../../../lib/supabase/server";
 
 type Requirement = {
@@ -65,7 +66,7 @@ export default async function PlatformPaidVotingPage({ searchParams }: {
   if (authError || !user) redirect("/login");
   const { data, error } = await supabase.rpc("get_platform_paid_voting_status");
   if (error || !data) {
-    return <WorkspaceShell section="Platform operations" items={[{label:"Dashboard",href:"/dashboard"}]} actions={<form action={signOutAction}><button className="quiet-button">Sign out</button></form>}>
+    return <WorkspaceShell section="Platform operations" items={[{label:"Dashboard",href:"/dashboard"}]} actions={<form action={signOutAction}><button className="quiet-button"><AppIcon name="logout" size={15} /> Sign out</button></form>}>
       <main className="dashboard-shell"><section className="panel"><h1>Platform release review unavailable</h1><p className="form-error">The release status could not be loaded. Please refresh or contact platform support.</p></section></main>
     </WorkspaceShell>;
   }
@@ -104,7 +105,7 @@ export default async function PlatformPaidVotingPage({ searchParams }: {
             <h2>Register the designated Mandate owner</h2>
             <p className="muted">This one-time action is restricted to the pre-authorized, email-confirmed Mandate owner account. It does not approve any release requirement or enable paid voting by itself.</p>
             <form action={bootstrapPlatformOperatorAction}>
-              <button className="primary-button">Activate my platform-operator access</button>
+              <button className="primary-button"><AppIcon name="shield" size={15} /> Activate my platform-operator access</button>
             </form>
           </section>
         ) : !status.isOperator ? (
@@ -150,7 +151,7 @@ export default async function PlatformPaidVotingPage({ searchParams }: {
                   <label>Approval expiry (optional)
                     <input name="validUntil" type="date" defaultValue={requirement.validUntil ? requirement.validUntil.slice(0,10) : ""} />
                   </label>
-                  <button className="secondary-button">Save review and audit decision</button>
+                  <button className="secondary-button"><AppIcon name="check" size={15} /> Save review and audit decision</button>
                 </form>
               </section>
             ))}
@@ -170,7 +171,7 @@ export default async function PlatformPaidVotingPage({ searchParams }: {
                       <form action={authorizePublicPaidElectionAction} className="form-stack">
                         <input type="hidden" name="electionId" value={election.id} />
                         <label className="ballot-confirmation"><input type="checkbox" name="scopeAcknowledged" value="true" required /> I confirm this is a private organizational election in Kenya and is within the reviewed merchant, legal and provider scope. It is not a statutory/public election or an unreviewed political-party/non-profit use case.</label>
-                        <button className="primary-button" disabled={!status.releaseReady}>Authorize this election</button>
+                        <button className="primary-button" disabled={!status.releaseReady}><AppIcon name="shield" size={15} /> Authorize this election</button>
                       </form>
                     )}
                   </article>

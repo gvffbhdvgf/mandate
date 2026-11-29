@@ -5,6 +5,7 @@ import {
   startPlatformFeeCheckoutAction,
   type PlatformFeeCheckoutState,
 } from "../../../../actions/payments";
+import { AppIcon } from "../../../../components/ui-icon";
 
 const initialState: PlatformFeeCheckoutState = {};
 
@@ -65,7 +66,7 @@ export function PlatformFeeCheckout({
           {state.error && <p className="form-error" role="alert">{state.error}</p>}
           {state.message && <p className="form-success" role="status">{state.message}</p>}
           <button className="primary-button" disabled={pending || Boolean(state.authorizationUrl)}>
-            {pending ? "Preparing secure checkout…" : "Continue to secure payment"}
+            {pending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Preparing secure checkout…</> : <><AppIcon name="credit-card" size={15} /> Continue to secure payment</>}
           </button>
         </form>
       )}

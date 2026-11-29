@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { AppIcon } from "../../../../components/ui-icon";
 import {
   closeElectionAction,
   openElectionAction,
@@ -87,7 +88,7 @@ export function ElectionLifecycleControls({
               : "Opening freezes the rules and candidate snapshot. The voter register must be complete and every eligible voter must have an invitation issued."}</p>
             {openState.error && <p className="form-error" role="alert">{openState.error}</p>}
             <label className="ballot-confirmation"><input type="checkbox" name="confirmRules" value="true" required /> I have reviewed the election rules, options and {votingMode === "public_paid" ? "public participant access and credit limits" : "eligible voter register and voter access"}.</label>
-            <button className="primary-button" disabled={openPending}>{openPending ? "Checking opening requirements…" : "Open election"}</button>
+            <button className="primary-button" disabled={openPending}>{openPending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Checking opening requirements…</> : <><AppIcon name="check" size={15} /> Open election</>}</button>
           </form>
         ) : <p className="form-hint">An election manager or administrator must open this election.</p>
       ) : null}
@@ -97,7 +98,7 @@ export function ElectionLifecycleControls({
           {hiddenFields}
           <label>Reason for pausing<textarea name="reason" minLength={10} maxLength={1000} required placeholder="Record why voting is being paused." /></label>
           {pauseState.error && <p className="form-error" role="alert">{pauseState.error}</p>}
-          <button className="secondary-button" disabled={pausePending}>{pausePending ? "Pausing election…" : "Pause voting"}</button>
+          <button className="secondary-button" disabled={pausePending}>{pausePending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Pausing election…</> : <><AppIcon name="warning" size={15} /> Pause voting</>}</button>
         </form>
       )}
 
@@ -106,7 +107,7 @@ export function ElectionLifecycleControls({
           {hiddenFields}
           <label>Reason for resuming<textarea name="reason" minLength={10} maxLength={1000} required placeholder="Record why voting is being resumed." /></label>
           {resumeState.error && <p className="form-error" role="alert">{resumeState.error}</p>}
-          <button className="primary-button" disabled={resumePending}>{resumePending ? "Resuming election…" : "Resume voting"}</button>
+          <button className="primary-button" disabled={resumePending}>{resumePending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Resuming election…</> : <><AppIcon name="check" size={15} /> Resume voting</>}</button>
         </form>
       )}
 
@@ -117,7 +118,7 @@ export function ElectionLifecycleControls({
             <label>Reason for closing<textarea name="reason" minLength={10} maxLength={1000} required placeholder="Record why the election is being closed." /></label>
             <label className="ballot-confirmation"><input type="checkbox" name="confirmClose" value="true" required /> I understand that closing voting prevents further ballot submissions.</label>
             {closeState.error && <p className="form-error" role="alert">{closeState.error}</p>}
-            <button className="danger-button" disabled={closePending}>{closePending ? "Closing election…" : "Close election"}</button>
+            <button className="danger-button" disabled={closePending}>{closePending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Closing election…</> : <><AppIcon name="close" size={15} /> Close election</>}</button>
           </form>
         ) : <p className="form-hint">A returning officer or election manager must close this election.</p>
       )}
@@ -128,7 +129,7 @@ export function ElectionLifecycleControls({
             {hiddenFields}
             <p className="muted">Reconciliation checks ballot records against the separate participation controls and frozen election snapshot. It publishes aggregate counts only.</p>
             {tallyState.error && <p className="form-error" role="alert">{tallyState.error}</p>}
-            <button className="primary-button" disabled={tallyPending}>{tallyPending ? "Reconciling ballots…" : "Run tally and reconciliation"}</button>
+            <button className="primary-button" disabled={tallyPending}>{tallyPending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Reconciling ballots…</> : <><AppIcon name="activity" size={15} /> Run tally and reconciliation</>}</button>
           </form>
         ) : <p className="form-hint">A returning officer or election manager must run reconciliation.</p>
       )}
@@ -158,7 +159,7 @@ export function ElectionLifecycleControls({
               {hiddenFields}
               <label className="ballot-confirmation"><input type="checkbox" name="confirmPublish" value="true" required /> I have reviewed the reconciliation and confirm these results are ready to publish.</label>
               {publishState.error && <p className="form-error" role="alert">{publishState.error}</p>}
-              <button className="primary-button" disabled={publishPending}>{publishPending ? "Publishing results…" : "Publish results"}</button>
+              <button className="primary-button" disabled={publishPending}>{publishPending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Publishing results…</> : <><AppIcon name="check" size={15} /> Publish results</>}</button>
             </form>
           ) : <p className="form-hint">An owner, administrator or returning officer must publish results.</p>}
         </div>

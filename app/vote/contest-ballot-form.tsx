@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { castRegisteredBallotAction, type BallotActionState } from "../actions/ballot";
+import { AppIcon } from "../components/ui-icon";
 
 type Contest = {
   id: string;
@@ -45,7 +46,7 @@ export function ContestBallotForm({ token, contest, voteUnits }: {
           <p className="form-hint">{voteUnits > 1 ? `Your registered voting weight: ${voteUnits}.` : "One vote in this contest."} Your selection is private and cannot be changed after submission.</p>
           {state.error && <p className="form-error" role="alert">{state.error}</p>}
           <label className="ballot-confirmation"><input type="checkbox" name="confirmation" value="true" required /> I confirm this is my final selection.</label>
-          <button className="primary-button" disabled={pending}>{pending ? "Recording ballot…" : "Submit ballot"}</button>
+          <button className="primary-button" disabled={pending}>{pending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Recording ballot…</> : <><AppIcon name="check" size={15} /> Submit ballot</>}</button>
         </form>
       )}
     </section>

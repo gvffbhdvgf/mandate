@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { signOutAction } from "../../actions/auth";
 import { WorkspaceShell } from "../../components/workspace-shell";
+import { AppIcon } from "../../components/ui-icon";
 import { createSupabaseServerClient } from "../../../lib/supabase/server";
 
 type AccountBalance = {
@@ -80,7 +81,7 @@ export default async function PlatformFinancePage() {
         { label: "Dashboard", href: "/dashboard" },
         { label: "Paid voting", href: "/platform/paid-voting" },
         { label: "Finance", href: "/platform/finance" },
-      ]} activeHref="/platform/finance" actions={<form action={signOutAction}><button className="quiet-button">Sign out</button></form>}>
+      ]} activeHref="/platform/finance" actions={<form action={signOutAction}><button className="quiet-button"><AppIcon name="logout" size={15} /> Sign out</button></form>}>
         <main className="dashboard-shell"><section className="panel">
           <h1>Platform finance is restricted</h1>
           <p className="form-error">This ledger is available only to an active Mandate platform operator.</p>

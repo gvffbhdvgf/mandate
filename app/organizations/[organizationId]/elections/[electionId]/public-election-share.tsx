@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AppIcon } from "../../../../components/ui-icon";
 
 export function PublicElectionShare({
   electionTitle,
@@ -49,9 +50,11 @@ export function PublicElectionShare({
       </div>
       <div className="public-election-share-actions">
         <button type="button" className="primary-button" onClick={copyPublicLink}>
+          <AppIcon name={copied ? "check" : "copy"} size={16} />
           {copied ? "Copied" : "Copy public link"}
         </button>
         <a className="secondary-button" href={publicPath} target="_blank" rel="noopener noreferrer">
+          <AppIcon name="external-link" size={16} />
           Open public page
         </a>
       </div>

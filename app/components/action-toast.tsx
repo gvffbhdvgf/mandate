@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AppIcon } from "./ui-icon";
 
 export function ActionToast({ message, tone = "success" }: { message?: string | null; tone?: "success" | "warning" }) {
   const [visible, setVisible] = useState(Boolean(message));
@@ -19,9 +20,13 @@ export function ActionToast({ message, tone = "success" }: { message?: string | 
 
   return (
     <div className={`action-toast action-toast--${tone}`} role="status" aria-live="polite" aria-atomic="true">
-      <span className="action-toast-icon" aria-hidden="true">{tone === "warning" ? "!" : "✓"}</span>
+      <span className="action-toast-icon">
+        <AppIcon name={tone === "warning" ? "warning" : "success"} size={17} />
+      </span>
       <p>{message}</p>
-      <button type="button" onClick={() => setVisible(false)} aria-label="Dismiss notification">×</button>
+      <button type="button" onClick={() => setVisible(false)} aria-label="Dismiss notification">
+        <AppIcon name="close" size={17} />
+      </button>
     </div>
   );
 }

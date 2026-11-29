@@ -10,6 +10,7 @@ import {
   verifyOrganizationPayoutAction,
 } from "../../../actions/disbursements";
 import { WorkspaceShell } from "../../../components/workspace-shell";
+import { AppIcon } from "../../../components/ui-icon";
 import { createSupabaseServerClient } from "../../../../lib/supabase/server";
 
 type Recipient = {
@@ -121,7 +122,7 @@ export default async function OrganizationFinancePage({ params, searchParams }: 
       <WorkspaceShell section="Organization finance" context={organization.name}
         items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Organization", href: `/organizations/${organizationId}` }, { label: "Finance", href: `/organizations/${organizationId}/finance` }]}
         activeHref={`/organizations/${organizationId}/finance`}
-        actions={<form action={signOutAction}><button className="quiet-button">Sign out</button></form>}>
+        actions={<form action={signOutAction}><button className="quiet-button"><AppIcon name="logout" size={15} /> Sign out</button></form>}>
         <main className="dashboard-shell"><section className="panel">
           <h1>Finance ledger unavailable</h1>
           <p className="form-error">Mandate could not load this organization’s ledger. Refresh the page or contact support.</p>
@@ -196,7 +197,7 @@ export default async function OrganizationFinancePage({ params, searchParams }: 
               <label>Paystack bank code<input name="bankCode" required minLength={2} maxLength={32} defaultValue="MPESA" placeholder="MPESA, MPTILL or bank code" /></label>
               <label className="finance-confirm"><input type="checkbox" name="destinationConfirmed" value="true" required /> I have independently confirmed that these payment details belong to the intended beneficiary.</label>
               <p className="form-hint">Raw account details are sent to Paystack and are not stored by Mandate. Only the provider recipient code and masked destination are retained.</p>
-              <button className="primary-button" type="submit">Save beneficiary</button>
+              <button className="primary-button" type="submit"><AppIcon name="plus" size={15} /> Save beneficiary</button>
             </form>
           </div>
 
@@ -214,7 +215,7 @@ export default async function OrganizationFinancePage({ params, searchParams }: 
                 </label>
                 <label>Amount (KES)<input name="amountKes" type="number" min="0.01" step="0.01" max={availableMinor / 100} required placeholder="0.00" /></label>
                 <p className="form-hint">A different active organization owner, administrator or finance manager must approve this request.</p>
-                <button className="primary-button" type="submit">Request payout</button>
+                <button className="primary-button" type="submit"><AppIcon name="arrow-up-right" size={15} /> Request payout</button>
               </form>
             )}
           </div>
@@ -242,13 +243,13 @@ export default async function OrganizationFinancePage({ params, searchParams }: 
                     <input type="hidden" name="organizationId" value={organizationId} />
                     <input type="hidden" name="payoutRequestId" value={payout.id} />
                     <span className="form-hint">Approval must come from someone other than the requester.</span>
-                    <button className="secondary-button compact-button" type="submit">Approve request</button>
+                    <button className="secondary-button compact-button" type="submit"><AppIcon name="check" size={15} /> Approve request</button>
                   </form>
                 ) : payout.status === "approved" ? (
                   <form action={initiateOrganizationPayoutAction} className="finance-inline-action">
                     <input type="hidden" name="organizationId" value={organizationId} />
                     <input type="hidden" name="payoutRequestId" value={payout.id} />
-                    <button className="primary-button compact-button" type="submit">Submit transfer to Paystack</button>
+                    <button className="primary-button compact-button" type="submit"><AppIcon name="credit-card" size={15} /> Submit transfer to Paystack</button>
                   </form>
                 ) : payout.status === "processing" && payout.providerStatus === "otp" ? (
                   <div className="finance-otp-actions">
@@ -256,19 +257,19 @@ export default async function OrganizationFinancePage({ params, searchParams }: 
                       <input type="hidden" name="organizationId" value={organizationId} />
                       <input type="hidden" name="payoutRequestId" value={payout.id} />
                       <label>Paystack OTP<input name="otp" inputMode="numeric" autoComplete="one-time-code" minLength={4} maxLength={8} required /></label>
-                      <button className="primary-button compact-button" type="submit">Confirm OTP</button>
+                      <button className="primary-button compact-button" type="submit"><AppIcon name="shield" size={15} /> Confirm OTP</button>
                     </form>
                     <form action={resendOrganizationPayoutOtpAction}>
                       <input type="hidden" name="organizationId" value={organizationId} />
                       <input type="hidden" name="payoutRequestId" value={payout.id} />
-                      <button className="secondary-button compact-button" type="submit">Resend OTP</button>
+                      <button className="secondary-button compact-button" type="submit"><AppIcon name="mail" size={15} /> Resend OTP</button>
                     </form>
                   </div>
                 ) : payout.status === "processing" ? (
                   <form action={verifyOrganizationPayoutAction} className="finance-inline-action">
                     <input type="hidden" name="organizationId" value={organizationId} />
                     <input type="hidden" name="payoutRequestId" value={payout.id} />
-                    <button className="secondary-button compact-button" type="submit">Check Paystack status</button>
+                    <button className="secondary-button compact-button" type="submit"><AppIcon name="activity" size={15} /> Check Paystack status</button>
                   </form>
                 ) : null}
               </article>)}

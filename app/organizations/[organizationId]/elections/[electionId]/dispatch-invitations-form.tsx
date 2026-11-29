@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { dispatchVoterInvitationsAction, type InvitationActionState } from "../../../../actions/invitations";
+import { AppIcon } from "../../../../components/ui-icon";
 
 const initialState: InvitationActionState = {};
 
@@ -16,7 +17,7 @@ export function DispatchInvitationsForm({ organizationId, electionId }: { organi
       {state.error && <p className="form-error" role="alert">{state.error}</p>}
       {state.message && <p className="form-success" role="status">{state.message}</p>}
       {state.hasMore && <p className="form-hint">There are more email invitations waiting. Run the next batch when ready.</p>}
-      <button className="primary-button" disabled={pending}>{pending ? "Sending invitations…" : state.hasMore ? "Send next 50 invitations" : "Send voter invitations"}</button>
+      <button className="primary-button" disabled={pending}>{pending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Sending invitations…</> : <><AppIcon name="mail" size={15} /> {state.hasMore ? "Send next 50 invitations" : "Send voter invitations"}</>}</button>
     </form>
   );
 }

@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState, type ChangeEvent } from "react";
 import { stageVoterImportAction, type VoterImportActionState } from "../../../../actions/voters";
 import type { VoterImportPreview } from "../../../../../lib/ui/voter-import-preview";
+import { AppIcon } from "../../../../components/ui-icon";
 
 const initialState: VoterImportActionState = {};
 
@@ -121,13 +122,13 @@ export function VoterImportForm({ organizationId, electionId, votingMode = "regi
                 ))}
               </ul>
               {preview.errors.length > 30 && <p className="form-hint">Showing the first 30 issues. Download the full error report to review the rest.</p>}
-              <button type="button" className="secondary-button" onClick={() => downloadErrorReport(preview)}>Download error report</button>
+              <button type="button" className="secondary-button" onClick={() => downloadErrorReport(preview)}><AppIcon name="download" size={15} /> Download error report</button>
             </div>
           )}
         </section>
       )}
       <p className="form-hint" role="status" aria-live="polite">{pending ? "Uploading your private file and checking every voter…" : checkingFile ? "Reading your CSV and checking each row…" : "Your voter list stays private. No voters are added until you review and confirm the import."}</p>
-      <button className="primary-button" disabled={pending || checkingFile || !preview?.valid}>{pending ? "Checking voter register…" : checkingFile ? "Checking CSV…" : "Upload and validate CSV"}</button>
+      <button className="primary-button" disabled={pending || checkingFile || !preview?.valid}>{pending || checkingFile ? <AppIcon name="loader" size={15} className="icon-spin" /> : <AppIcon name="upload" size={15} />}{pending ? "Checking voter register…" : checkingFile ? "Checking CSV…" : "Upload and validate CSV"}</button>
     </form>
   );
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { resendConfirmationAction, signUpAction, type AuthActionState } from "../actions/auth";
+import { AppIcon } from "../components/ui-icon";
 
 const initialState: AuthActionState = {};
 
@@ -29,7 +30,7 @@ export function SignupForm({ next }: { next: string }) {
           {resendState.error && <p className="form-error" role="alert">{resendState.error}</p>}
           {resendState.message && <p className="form-hint" role="status">{resendState.message}</p>}
           <button className="secondary-button" disabled={resendPending}>
-            {resendPending ? "Requesting email…" : "Resend confirmation email"}
+            {resendPending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Requesting email…</> : <><AppIcon name="mail" size={15} /> Resend confirmation email</>}
           </button>
         </form>
         <p className="auth-foot">
@@ -54,7 +55,7 @@ export function SignupForm({ next }: { next: string }) {
           <input name="password" type="password" autoComplete="new-password" minLength={10} maxLength={128} required />
           <small>Use 10–128 characters. Avoid using a password you use elsewhere.</small>
         </label>
-        <button className="primary-button" disabled={pending}>{pending ? "Creating account…" : "Create account"}</button>
+        <button className="primary-button" disabled={pending}>{pending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Creating account…</> : <><AppIcon name="user" size={15} /> Create account</>}</button>
       </form>
       <p className="auth-foot">Already have an account? <Link href={`/login?next=${encodeURIComponent(next)}`}>Sign in</Link></p>
     </>

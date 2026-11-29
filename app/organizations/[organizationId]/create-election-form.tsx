@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { AppIcon } from "../../components/ui-icon";
 import {
   finalizeAndConfirmElectionSetupAction,
   saveElectionSetupDraftAction,
@@ -181,7 +182,7 @@ export function CreateElectionForm({
               <button type="button" className="organization-item" key={draft.id}
                 onClick={() => resume(draft)} disabled={pending}>
                 <span><strong>{draft.title}</strong><small>Step {draft.current_step} of 6 · Saved {new Date(draft.updated_at).toLocaleString("en-KE")}</small></span>
-                <span className="status-pill">Resume</span>
+                <span className="status-pill"><AppIcon name="clock" size={13} /> Resume</span>
               </button>
             ))}
           </div>
@@ -270,7 +271,7 @@ export function CreateElectionForm({
           <section className="panel form-stack" key={contestIndex}>
             <div className="panel-heading"><h3>Contest {contestIndex + 1}</h3>
               {payload.contests.length > 1 && <button type="button" className="quiet-button"
-                onClick={() => setPayload((current) => ({ ...current, contests: current.contests.filter((_, i) => i !== contestIndex) }))}>Remove</button>}
+                onClick={() => setPayload((current) => ({ ...current, contests: current.contests.filter((_, i) => i !== contestIndex) }))}><AppIcon name="close" size={14} /> Remove</button>}
             </div>
             <label>Contest name
               <input value={contest.title} onChange={(event) => updateContest(contestIndex, "title", event.target.value)}
@@ -299,12 +300,12 @@ export function CreateElectionForm({
                   <textarea value={option.profile} onChange={(event) => updateOption(contestIndex, optionIndex, "profile", event.target.value)} rows={2} maxLength={5000} />
                 </label>
                 {contest.options.length > 2 && <button type="button" className="quiet-button"
-                  onClick={() => updateContest(contestIndex, "options", contest.options.filter((_, i) => i !== optionIndex))}>Remove option</button>}
+                  onClick={() => updateContest(contestIndex, "options", contest.options.filter((_, i) => i !== optionIndex))}><AppIcon name="close" size={14} /> Remove option</button>}
               </div>
             ))}
             <button type="button" className="secondary-button"
               onClick={() => updateContest(contestIndex, "options", [...contest.options, { display_name: "", profile: "" }])}
-              disabled={contest.options.length >= 50}>Add option</button>
+              disabled={contest.options.length >= 50}><AppIcon name="plus" size={15} /> Add option</button>
           </section>
         ))}
         <button type="button" className="secondary-button" onClick={() => setPayload((current) => ({
@@ -312,7 +313,7 @@ export function CreateElectionForm({
             title: "", description: "", is_required: true, tie_policy: "declared_tie",
             options: [{ display_name: "", profile: "" }, { display_name: "", profile: "" }],
           }],
-        }))} disabled={payload.contests.length >= 10}>Add contest</button>
+        }))} disabled={payload.contests.length >= 10}><AppIcon name="plus" size={15} /> Add contest</button>
         <p className="form-hint">Each election supports 1–10 contests and 2–50 options per contest.</p>
       </>}
 
@@ -387,19 +388,19 @@ export function CreateElectionForm({
       </>}
 
       <div className="form-two-column">
-        {step > 1 && <button type="button" className="quiet-button" onClick={() => setStep((current) => current - 1)} disabled={pending}>Back</button>}
+        {step > 1 && <button type="button" className="quiet-button" onClick={() => setStep((current) => current - 1)} disabled={pending}><AppIcon name="chevron-right" size={15} className="icon-rotate-180" /> Back</button>}
         {step < 6 ? (
           <button type="button" className="primary-button" onClick={moveNext} disabled={pending}>
-            {pending ? "Saving…" : step === 5 ? "Review setup" : "Save and continue"}
+            {pending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Saving…</> : <>{step === 5 ? "Review setup" : "Save and continue"} <AppIcon name="chevron-right" size={15} /></>}
           </button>
         ) : (
           <button type="button" className="primary-button" onClick={finish} disabled={pending || !authorityConfirmed}>
-            {pending ? "Confirming setup…" : "Confirm authority and create election"}
+            {pending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Confirming setup…</> : <><AppIcon name="shield" size={15} /> Confirm authority and create election</>}
           </button>
         )}
       </div>
-      <button type="button" className="quiet-button" onClick={saveProgress} disabled={pending}>Save progress</button>
-      {draftId && <button type="button" className="quiet-button" onClick={startNew} disabled={pending}>Start a separate election</button>}
+      <button type="button" className="quiet-button" onClick={saveProgress} disabled={pending}><AppIcon name="check" size={15} /> Save progress</button>
+      {draftId && <button type="button" className="quiet-button" onClick={startNew} disabled={pending}><AppIcon name="plus" size={15} /> Start a separate election</button>}
     </div>
   );
 }
