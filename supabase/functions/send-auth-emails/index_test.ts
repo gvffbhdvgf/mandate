@@ -5,10 +5,12 @@ import {
 } from "../_shared/senderkit-auth.ts";
 
 Deno.test("public-vote OTP redirect is explicitly recognized", () => {
-  assert(isPublicVoteOtpRedirect("https://mandate.example/auth/callback?next=%2Fpublic-vote%2Fannual-leadership"));
-  assert(!isPublicVoteOtpRedirect("https://mandate.example/auth/callback?next=%2Fdashboard"));
-  assert(!isPublicVoteOtpRedirect("https://attacker.example/auth/callback?next=%2Fpublic-vote%2Fannual-leadership"));
-  assert(!isPublicVoteOtpRedirect("not a url"));
+  const siteUrl = "https://mandate.example";
+  assert(isPublicVoteOtpRedirect("https://mandate.example/auth/callback?next=%2Fpublic-vote%2Fannual-leadership", siteUrl));
+  assert(!isPublicVoteOtpRedirect("https://mandate.example/auth/callback?next=%2Fdashboard", siteUrl));
+  assert(!isPublicVoteOtpRedirect("https://attacker.example/auth/callback?next=%2Fpublic-vote%2Fannual-leadership", siteUrl));
+  assert(!isPublicVoteOtpRedirect("https://mandate.example/auth/callback?next=%2Fpublic-vote%2Fannual-leadership", "http://mandate.example"));
+  assert(!isPublicVoteOtpRedirect("not a url", siteUrl));
 });
 
 Deno.test("confirmation URL uses the Supabase verification route and callback", () => {
