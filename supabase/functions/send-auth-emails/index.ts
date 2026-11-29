@@ -47,7 +47,7 @@ const supportedActions = new Set<SupabaseAuthEmailAction>([
 ]);
 
 function hookSecrets(): string[] {
-  const raw = Deno.env.get("SUPABASE_SEND_EMAIL_HOOK_SECRETS") ?? "";
+  const raw = Deno.env.get("SEND_EMAIL_HOOK_SECRETS") ?? "";
   return raw.split("|").map((value) => value.trim()).filter(Boolean)
     .map((value) => value.replace(/^v1,whsec_/, ""));
 }
