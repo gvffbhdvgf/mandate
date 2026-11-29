@@ -868,3 +868,47 @@ button[aria-busy="true"], [aria-busy="true"] button { cursor: progress; }
   align-items: center;
   gap: 6px;
 }
+
+
+/* Landing hero: restrained Civic Forest gradients and contour-like light. */
+.hero-grid { position: relative; isolation: isolate; }
+.hero-grid::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 24px -7vw 18px -7vw;
+  border-radius: 34px;
+  background:
+    radial-gradient(ellipse at 14% 18%, rgba(247,246,241,.98) 0%, rgba(247,246,241,.72) 28%, transparent 58%),
+    radial-gradient(ellipse at 88% 8%, rgba(62,115,91,.22) 0%, transparent 46%),
+    radial-gradient(ellipse at 72% 92%, rgba(31,61,50,.18) 0%, transparent 50%),
+    repeating-radial-gradient(ellipse at 76% 40%, transparent 0 42px, rgba(31,61,50,.045) 43px 44px, transparent 45px 78px),
+    linear-gradient(122deg, #F7F6F1 0%, #EDF1E9 48%, #DCE8DD 100%);
+  opacity: .96;
+}
+.input-with-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.input-with-icon > svg {
+  position: absolute;
+  left: 14px;
+  z-index: 1;
+  color: var(--muted);
+  pointer-events: none;
+}
+.form-stack .input-with-icon input {
+  min-height: 50px;
+  padding-left: 43px;
+}
+.form-stack .input-with-icon:focus-within > svg { color: var(--jade); }
+.form-stack input:focus-visible {
+  outline: 3px solid rgba(62,115,91,.2);
+  outline-offset: 1px;
+  border-color: var(--jade);
+}
+@media (max-width: 600px) {
+  .hero-grid::before { inset: 12px -16px 10px; border-radius: 22px; }
+}

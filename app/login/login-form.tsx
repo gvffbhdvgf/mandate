@@ -29,10 +29,10 @@ export function LoginForm({ next, notice }: { next: string; notice?: string }) {
       <form action={action} className="form-stack">
         <input type="hidden" name="next" value={next} />
         <label>Email address
-          <input name="email" type="email" autoComplete="username" maxLength={254} value={email}
-            onChange={(event) => setEmail(event.target.value)} required />
+          <span className="input-with-icon"><AppIcon name="mail" size={17} /><input name="email" type="email" autoComplete="username" maxLength={254} value={email}
+            onChange={(event) => setEmail(event.target.value)} required /></span>
         </label>
-        <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
+        <label>Password<span className="input-with-icon"><AppIcon name="shield" size={17} /><input name="password" type="password" autoComplete="current-password" required /></span></label>
         <p className="auth-foot"><Link href={`/forgot-password?next=${encodeURIComponent(next)}`}>Forgot your password?</Link></p>
         <button className="primary-button" disabled={pending}>{pending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Signing in…</> : <><AppIcon name="user" size={15} /> Sign in</>}</button>
       </form>
