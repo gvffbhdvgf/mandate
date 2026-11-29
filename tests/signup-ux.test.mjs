@@ -8,10 +8,14 @@ test("signup validates identity fields server-side and returns an explicit confi
   const auth = await read("../app/actions/auth.ts");
   const signup = await read("../app/signup/signup-form.tsx");
   const signupPage = await read("../app/signup/page.tsx");
+  const profileMigration = await read("../supabase/migrations/20261126090610_0014_auth_profile_provisioning_and_rpc_contract.sql");
   assert.match(auth, /emailSchema = z\.string\(\)\.trim\(\)\.email\(\)\.max\(254\)/);
   assert.match(auth, /displayNameSchema = z\.string\(\)\.trim\(\)\.min\(2\)\.max\(160\)/);
   assert.match(auth, /passwordSchema = z\.string\(\)\.min\(10\)\.max\(128\)/);
   assert.match(auth, /status: "confirmation_required"/);
+  assert.match(auth, /data: \{ display_name: displayName\.data \}/);
+  assert.match(profileMigration, /new\.raw_user_meta_data->>'display_name'/);
+  assert.match(profileMigration, /on_auth_user_created_profile/);
   assert.match(auth, /safeInternalPath/);
   assert.match(signup, /Check your email/);
   assert.match(signup, /Resend confirmation email/);
