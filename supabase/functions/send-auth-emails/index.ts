@@ -199,7 +199,7 @@ function makeDeliveries(payload: SendEmailHookPayload, webhookId: string): Deliv
     email: "supabase-magiclink",
     recovery: "supabase-recovery",
     invite: "supabase-invite",
-    reauthentication: "supabase-reauthentication",
+    reauthentication: "supabase-reauthentication-otp",
   };
   const template = templateByAction[action];
   if (!template) throw new Error("UNSUPPORTED_EMAIL_ACTION");
