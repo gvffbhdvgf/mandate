@@ -17,6 +17,7 @@ import {
   FileSpreadsheet,
   LayoutDashboard,
   LoaderCircle,
+  LogOut,
   Mail,
   Plus,
   Search,
@@ -54,6 +55,7 @@ export type AppIconName =
   | "warning"
   | "close"
   | "loader"
+  | "logout"
   | "upload"
   | "download"
   | "spreadsheet"
@@ -89,6 +91,7 @@ const icons: Record<AppIconName, LucideIcon> = {
   warning: CircleAlert,
   close: X,
   loader: LoaderCircle,
+  logout: LogOut,
   upload: Upload,
   download: Download,
   spreadsheet: FileSpreadsheet,
