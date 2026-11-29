@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import type { ReactNode } from "react";
+import { AppIcon } from "../../components/ui-icon";
 import {
   changeOrganizationMemberRoleAction,
   createOrganizationInvitationAction,
@@ -110,7 +111,7 @@ export function OrganizationMembersPanel({
               {availableRoles.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
             </select>
           </label>
-          <button className="primary-button" disabled={pending}>{pending ? "Sending…" : "Send invitation"}</button>
+          <button className="primary-button" disabled={pending}>{pending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Sending…</> : <><AppIcon name="mail" size={15} /> Send invitation</>}</button>
         </form>
         {state.error && <p className="form-error" role="alert">{state.error}</p>}
         {state.message && <p className="form-hint" role="status">{state.message}</p>}
