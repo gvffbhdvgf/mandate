@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { initializePublicVoteCreditCheckout, requestPublicParticipantOtp, verifyPublicParticipantOtp } from "../../actions/public-vote";
 import { PublicPaidBallot } from "./public-paid-ballot";
+import { AppIcon } from "../../components/ui-icon";
 
 type ParticipantElection = {
   title: string;
@@ -130,7 +131,7 @@ export function ParticipantVerificationForm({
             {quantity} credit{quantity === 1 ? "" : "s"} · KSh {(totalMinor / 100).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
           <button className="primary-button" disabled={pending || quantity < 1 || quantity > participantElection.maxCreditsPerParticipant}>
-            {pending ? "Preparing secure checkout…" : "Continue to Paystack"}
+            {pending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Preparing secure checkout…</> : <><AppIcon name="credit-card" size={15} /> Continue to Paystack</>}
           </button>
         </form>
         {message && <p className="form-error" role="alert">{message}</p>}
@@ -153,7 +154,7 @@ export function ParticipantVerificationForm({
               required
             />
           </label>
-          <button className="primary-button" disabled={pending}>{pending ? "Sending code…" : "Send email code"}</button>
+          <button className="primary-button" disabled={pending}>{pending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Sending code…</> : <><AppIcon name="mail" size={15} /> Send email code</>}</button>
         </form>
       ) : (
         <form onSubmit={verifyCode} className="form-stack">
@@ -170,8 +171,8 @@ export function ParticipantVerificationForm({
               required
             />
           </label>
-          <button className="primary-button" disabled={pending || code.length !== 8}>{pending ? "Verifying…" : "Verify email"}</button>
-          <button className="secondary-button" type="button" disabled={pending} onClick={() => { setCodeSent(false); setCode(""); setMessage(""); }}>Use a different email</button>
+          <button className="primary-button" disabled={pending || code.length !== 8}>{pending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Verifying…</> : <><AppIcon name="shield" size={15} /> Verify email</>}</button>
+          <button className="secondary-button" type="button" disabled={pending} onClick={() => { setCodeSent(false); setCode(""); setMessage(""); }}><AppIcon name="user" size={15} /> Use a different email</button>
         </form>
       )}
       {message && <p className="form-hint" role="status">{message}</p>}
