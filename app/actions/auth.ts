@@ -164,16 +164,8 @@ export async function resendConfirmationAction(
       options: { emailRedirectTo: authCallbackUrl(next) },
     });
     if (error) {
+      // Never expose provider-specific resend outcomes: doing so can reveal whether an account exists.
       logProviderFailure("[auth.confirmation.resend] Supabase rejected resend", error as AuthProviderError);
-      if (error.code === "over_email_send_rate_limit") {
-        return { message: "The confirmation email sending limit has been reached. Wait for it to reset before requesting another message." };
-      }
-      if (error.code === "over_request_rate_limit") {
-        return { message: "Too many confirmation requests have come from this connection. Wait a few minutes before trying again." };
-      }
-      if (error.code === "email_address_not_authorized") {
-        return { message: "Mandate cannot send confirmation emails to this address right now. Contact your administrator if you need help." };
-      }
     }
   } catch (cause) {
     logUnexpectedFailure("[auth.confirmation.resend] Unexpected resend failure", cause);
@@ -182,7 +174,7 @@ export async function resendConfirmationAction(
   // Keep the response identical for existing, missing and already-confirmed addresses.
   return {
     status: "sent",
-    message: "We received your request. If this address is eligible for confirmation, a message will be sent. Check your inbox and spam folder. If nothing arrives, wait a few minutes before trying again.",
+    message: "We received your request. If this address is eligible for confirmation, a message will be sent. Check your inbox and spam folder. Delivery may be delayed by security limits, so wait a few minutes before requesting another email.",
   };
 }
 
@@ -199,23 +191,15 @@ export async function requestPasswordResetAction(
       redirectTo: authCallbackUrl("/reset-password"),
     });
     if (error) {
+      // Keep this response indistinguishable for known, unknown and throttled addresses.
       logProviderFailure("[auth.password-reset] Supabase rejected reset request", error as AuthProviderError);
-      if (error.code === "over_email_send_rate_limit") {
-        return { message: "The password reset email sending limit has been reached. Wait for it to reset before requesting another message." };
-      }
-      if (error.code === "over_request_rate_limit") {
-        return { message: "Too many password reset requests have come from this connection. Wait a few minutes before trying again." };
-      }
-      if (error.code === "email_address_not_authorized") {
-        return { message: "We could not send a password reset email right now. Contact your administrator if you need help." };
-      }
     }
   } catch (cause) {
     logUnexpectedFailure("[auth.password-reset] Unexpected reset request failure", cause);
   }
 
   // The same response is returned whether or not an account exists.
-  return { message: "If an account exists for that address, a password reset email has been requested. Check your inbox and spam folder." };
+  return { message: "If an account exists for that address, a password reset email has been requested. Check your inbox and spam folder. Delivery may be delayed by security limits, so wait a few minutes before requesting another email." };
 }
 
 export async function updatePasswordAction(
