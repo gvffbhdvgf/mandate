@@ -839,3 +839,16 @@ test("settlement importer preflight reports configured mode before provider call
   assert.match(importer.slice(preflight, providerLookup), /ready: true/);
   assert.match(importer.slice(preflight, providerLookup), /environment: mode/);
 });
+
+test("open public-paid elections expose a friendly copy-ready share link", async () => {
+  const electionPage = await read("../app/organizations/[organizationId]/elections/[electionId]/page.tsx");
+  const shareCard = await read("../app/organizations/[organizationId]/elections/[electionId]/public-election-share.tsx");
+  assert.match(electionPage, /PublicElectionShare/);
+  assert.match(electionPage, /election\.status === "open" \|\| election\.status === "paused"/);
+  assert.match(electionPage, /"Ready to share"/);
+  assert.doesNotMatch(electionPage, /<span>Public link<\/span><strong>\{election\.public_slug/);
+  assert.match(shareCard, /navigator\.clipboard\.writeText/);
+  assert.match(shareCard, /Copy public link/);
+  assert.match(shareCard, /Open public page/);
+  assert.match(shareCard, /participants\. They can open it directly without searching/);
+});
