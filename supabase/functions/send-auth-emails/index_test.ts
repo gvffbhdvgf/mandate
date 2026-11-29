@@ -35,14 +35,22 @@ Deno.test("confirmation URL uses the Supabase verification route and callback", 
   assert(result.searchParams.get("redirect_to") === "https://mandate.example/auth/callback?next=%2Freset-password");
 });
 
-Deno.test("confirmation URL rejects insecure production site URLs", () => {
-  let rejected = false;
+Deno.test("confirmation URL rejects insecure project and production site URLs", () => {
+  let insecureProjectRejected = false;
   try {
     buildConfirmationUrl("http://supabase.example", "https://mandate.example", "hash", "signup");
   } catch {
-    rejected = true;
+    insecureProjectRejected = true;
   }
-  assert(rejected);
+  assert(insecureProjectRejected);
+
+  let insecureSiteRejected = false;
+  try {
+    buildConfirmationUrl("https://project-ref.supabase.co", "http://mandate.example", "hash", "signup");
+  } catch {
+    insecureSiteRejected = true;
+  }
+  assert(insecureSiteRejected);
 });
 
 Deno.test("confirmation links use the Supabase API host, not the application site URL", () => {
