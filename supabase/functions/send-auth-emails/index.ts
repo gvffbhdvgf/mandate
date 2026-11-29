@@ -165,7 +165,7 @@ function makeDeliveries(payload: SendEmailHookPayload, webhookId: string): Deliv
   }
 
   if ((action === "signup" || action === "magiclink") && isPublicVoteOtpRedirect(redirectTo, siteUrl)) {
-    if (!email || !/^\d{6}$/.test(token)) throw new Error("PUBLIC_VOTE_OTP_PAYLOAD_INCOMPLETE");
+    if (!email || !/^\d{8}$/.test(token)) throw new Error("PUBLIC_VOTE_OTP_PAYLOAD_INCOMPLETE");
     return [{
       template: PUBLIC_VOTE_OTP_TEMPLATE,
       to: email,
