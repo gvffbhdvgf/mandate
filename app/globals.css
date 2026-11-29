@@ -816,6 +816,7 @@ button[aria-busy="true"], [aria-busy="true"] button { cursor: progress; }
   backdrop-filter: blur(12px);
 }
 .icon-spin { animation: ui-icon-spin 900ms linear infinite; }
+.icon-rotate-180 { transform: rotate(180deg); }
 @keyframes ui-page-enter {
   from { opacity: 0; transform: translateY(7px); }
   to { opacity: 1; transform: translateY(0); }
