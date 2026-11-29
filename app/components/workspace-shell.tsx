@@ -9,6 +9,8 @@ function navigationIcon(label: string): AppIconName {
   if (value.includes("dashboard") || value.includes("overview")) return "dashboard";
   if (value.includes("election")) return "elections";
   if (value.includes("voter") || value.includes("register")) return "voters";
+  if (value.includes("readiness") || value.includes("setup")) return "settings";
+  if (value.includes("lifecycle") || value.includes("schedule")) return "activity";
   if (value.includes("candidate") || value.includes("contest")) return "candidates";
   if (value.includes("result") || value.includes("report")) return "results";
   if (value.includes("wallet") || value.includes("finance") || value.includes("payout")) return "finance";
