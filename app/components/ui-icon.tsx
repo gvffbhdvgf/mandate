@@ -39,6 +39,7 @@ export type AppIconName =
   | "voters"
   | "candidates"
   | "results"
+  | "bar-chart"
   | "finance"
   | "members"
   | "activity"
@@ -75,6 +76,7 @@ const icons: Record<AppIconName, LucideIcon> = {
   voters: UsersRound,
   candidates: UserRound,
   results: BarChart3,
+  "bar-chart": BarChart3,
   finance: WalletCards,
   members: UsersRound,
   activity: Activity,
