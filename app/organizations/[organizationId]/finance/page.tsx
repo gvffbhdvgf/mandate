@@ -10,6 +10,7 @@ import {
   verifyOrganizationPayoutAction,
 } from "../../../actions/disbursements";
 import { WorkspaceShell } from "../../../components/workspace-shell";
+import { AppIcon } from "../../../components/ui-icon";
 import { createSupabaseServerClient } from "../../../../lib/supabase/server";
 
 type Recipient = {
