@@ -7,6 +7,11 @@ const icons = await readFile(new URL("../app/components/ui-icon.tsx", import.met
 const shell = await readFile(new URL("../app/components/workspace-shell.tsx", import.meta.url), "utf8");
 const wizard = await readFile(new URL("../app/organizations/[organizationId]/create-election-form.tsx", import.meta.url), "utf8");
 const styles = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+const login = await readFile(new URL("../app/login/login-form.tsx", import.meta.url), "utf8");
+const signup = await readFile(new URL("../app/signup/signup-form.tsx", import.meta.url), "utf8");
+const publicBallot = await readFile(new URL("../app/public-vote/[slug]/public-paid-ballot.tsx", import.meta.url), "utf8");
+const finance = await readFile(new URL("../app/organizations/[organizationId]/finance/page.tsx", import.meta.url), "utf8");
+const results = await readFile(new URL("../app/results/[electionId]/page.tsx", import.meta.url), "utf8");
 
 test("organization cards hide internal slugs while preserving stable organization routes", () => {
   assert.ok(dashboard.includes('href={`/organizations/${organization.id}`}'));
@@ -47,4 +52,24 @@ test("application-wide polish includes focused fields, restrained motion and nav
   assert.ok(styles.includes("@keyframes ui-toast-enter"));
   assert.ok(styles.includes("--ui-normal: 180ms"));
   assert.ok(styles.includes("background-attachment: fixed"));
+});
+
+
+test("authentication, public ballots, finance and published results share Lucide affordances", () => {
+  assert.ok(login.includes('AppIcon name="user"'));
+  assert.ok(login.includes('AppIcon name="mail"'));
+  assert.ok(signup.includes('AppIcon name="loader"'));
+  assert.ok(publicBallot.includes('AppIcon name="check"'));
+  assert.ok(finance.includes('AppIcon name="credit-card"'));
+  assert.ok(finance.includes('AppIcon name="shield"'));
+  assert.ok(results.includes('AppIcon name="bar-chart"'));
+});
+
+test("the shared icon map includes every icon used by the application", () => {
+  const used = new Set();
+  for (const source of [dashboard, shell, wizard, login, signup, publicBallot, finance, results]) {
+    for (const match of source.matchAll(/AppIcon\s+name="([^"]+)"/g)) used.add(match[1]);
+  }
+  const declared = new Set([...icons.matchAll(/\| "([^"]+)"/g)].map((match) => match[1]));
+  for (const name of used) assert.ok(declared.has(name), "Missing icon mapping: " + name);
 });
