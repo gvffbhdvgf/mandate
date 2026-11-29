@@ -50,7 +50,7 @@ export function ParticipantVerificationForm({
     event.preventDefault();
     setMessage("");
     startTransition(async () => {
-      const result = await requestPublicParticipantOtp(email);
+      const result = await requestPublicParticipantOtp(email, slug);
       if (result.error) setMessage(result.error);
       else {
         setCodeSent(true);
