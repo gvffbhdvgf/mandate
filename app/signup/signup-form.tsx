@@ -48,11 +48,11 @@ export function SignupForm({ next }: { next: string }) {
       {state.error && <p className="form-error" role="alert">{state.error}</p>}
       <form action={action} className="form-stack">
         <input type="hidden" name="next" value={next} />
-        <label>Your name<input name="displayName" type="text" autoComplete="name" minLength={2} maxLength={160} required /></label>
-        <label>Email address<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
+        <label>Your name<span className="input-with-icon"><AppIcon name="user" size={17} /><input name="displayName" type="text" autoComplete="name" minLength={2} maxLength={160} required /></span></label>
+        <label>Email address<span className="input-with-icon"><AppIcon name="mail" size={17} /><input name="email" type="email" autoComplete="email" maxLength={254} required /></span></label>
         <label>
           Password
-          <input name="password" type="password" autoComplete="new-password" minLength={10} maxLength={128} required />
+          <span className="input-with-icon"><AppIcon name="shield" size={17} /><input name="password" type="password" autoComplete="new-password" minLength={10} maxLength={128} required /></span>
           <small>Use 10–128 characters. Avoid using a password you use elsewhere.</small>
         </label>
         <button className="primary-button" disabled={pending}>{pending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Creating account…</> : <><AppIcon name="user" size={15} /> Create account</>}</button>
