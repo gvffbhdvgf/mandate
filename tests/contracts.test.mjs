@@ -850,5 +850,5 @@ test("open public-paid elections expose a friendly copy-ready share link", async
   assert.match(shareCard, /navigator\.clipboard\.writeText/);
   assert.match(shareCard, /Copy public link/);
   assert.match(shareCard, /Open public page/);
-  assert.match(shareCard, /participants\.\\s+They can open it directly without searching/);
+  assert.match(shareCard, /participants\.\s+They can open it directly without searching/);
 });
