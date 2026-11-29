@@ -1,7 +1,23 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AppIcon, type AppIconName } from "./ui-icon";
 
 type NavigationItem = { label: string; href: string };
+
+function navigationIcon(label: string): AppIconName {
+  const value = label.toLowerCase();
+  if (value.includes("dashboard") || value.includes("overview")) return "dashboard";
+  if (value.includes("election")) return "elections";
+  if (value.includes("voter") || value.includes("register")) return "voters";
+  if (value.includes("candidate") || value.includes("contest")) return "candidates";
+  if (value.includes("result") || value.includes("report")) return "results";
+  if (value.includes("wallet") || value.includes("finance") || value.includes("payout")) return "finance";
+  if (value.includes("billing") || value.includes("payment")) return "credit-card";
+  if (value.includes("member") || value.includes("team") || value.includes("invitation")) return "members";
+  if (value.includes("activity") || value.includes("audit")) return "activity";
+  if (value.includes("setting")) return "settings";
+  return "organization";
+}
 
 export function WorkspaceShell({
   children,
@@ -34,14 +50,14 @@ export function WorkspaceShell({
                 className={`workspace-nav-link${activeHref === item.href ? " is-active" : ""}`}
                 aria-current={activeHref === item.href ? "page" : undefined}
               >
-                <span className="workspace-nav-mark" aria-hidden="true" />
+                <span className="workspace-nav-icon"><AppIcon name={navigationIcon(item.label)} size={17} /></span>
                 {item.label}
               </Link>
             ))}
           </nav>
         </div>
         <div className="sidebar-footer">
-          <span className="sidebar-footer-mark" aria-hidden="true">✓</span>
+          <span className="sidebar-footer-mark"><AppIcon name="shield" size={16} /></span>
           <span><strong>Clear process.</strong><small>Confident decisions.</small></span>
         </div>
       </aside>
