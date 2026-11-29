@@ -253,6 +253,16 @@ Deno.serve(async (request: Request) => {
     return json(400, { error: "INVALID_EMAIL_HOOK_PAYLOAD" });
   }
 
+  // Explicit dry-run mode verifies the signed payload and delivery mapping without
+  // constructing the provider client or making any external delivery request.
+  if (Deno.env.get("AUTH_EMAIL_DELIVERY_DRY_RUN") === "true") {
+    return json(202, {
+      verified: true,
+      delivery_suppressed: true,
+      delivery_count: deliveries.length,
+    });
+  }
+
   // Supabase Auth expects the Send Email Hook to respond within five seconds.
   // Disable SDK retries and bound each provider request to leave response headroom.
   const senderkit = new SenderKit({ apiKey, timeout: 3500, maxRetries: 0 });
