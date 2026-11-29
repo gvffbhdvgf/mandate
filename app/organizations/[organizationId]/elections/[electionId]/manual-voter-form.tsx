@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { stageManualVoterAction, type VoterImportActionState } from "../../../../actions/voters";
+import { AppIcon } from "../../../../components/ui-icon";
 
 const initialState: VoterImportActionState = {};
 
@@ -28,7 +29,7 @@ export function ManualVoterForm({ organizationId, electionId, votingMode }: {
       )}
       <p className="form-hint">Provide at least one contact address. The voter will be validated and reviewed before being added, using the same secure register process as CSV imports.</p>
       {state.error && <p className="form-error" role="alert">{state.error}</p>}
-      <button className="secondary-button" disabled={pending}>{pending ? "Validating voter…" : "Validate manual entry"}</button>
+      <button className="secondary-button" disabled={pending}>{pending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Validating voter…</> : <><AppIcon name="check" size={15} /> Validate manual entry</>}</button>
     </form>
   );
 }
