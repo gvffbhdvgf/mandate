@@ -271,7 +271,7 @@ export function CreateElectionForm({
           <section className="panel form-stack" key={contestIndex}>
             <div className="panel-heading"><h3>Contest {contestIndex + 1}</h3>
               {payload.contests.length > 1 && <button type="button" className="quiet-button"
-                onClick={() => setPayload((current) => ({ ...current, contests: current.contests.filter((_, i) => i !== contestIndex) })}><AppIcon name="close" size={14} /> Remove</button>}
+                onClick={() => setPayload((current) => ({ ...current, contests: current.contests.filter((_, i) => i !== contestIndex) }))}><AppIcon name="close" size={14} /> Remove</button>}
             </div>
             <label>Contest name
               <input value={contest.title} onChange={(event) => updateContest(contestIndex, "title", event.target.value)}
