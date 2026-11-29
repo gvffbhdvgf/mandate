@@ -2,6 +2,7 @@ import {
   buildConfirmationUrl,
   htmlSafe,
   isPublicVoteOtpRedirect,
+  isPublicVoteOtpToken,
 } from "../_shared/senderkit-auth.ts";
 
 Deno.test("public-vote OTP redirect is explicitly recognized", () => {
@@ -11,6 +12,12 @@ Deno.test("public-vote OTP redirect is explicitly recognized", () => {
   assert(!isPublicVoteOtpRedirect("https://attacker.example/auth/callback?next=%2Fpublic-vote%2Fannual-leadership", siteUrl));
   assert(!isPublicVoteOtpRedirect("https://mandate.example/auth/callback?next=%2Fpublic-vote%2Fannual-leadership", "http://mandate.example"));
   assert(!isPublicVoteOtpRedirect("not a url", siteUrl));
+});
+
+Deno.test("public-vote OTP accepts the configured eight-digit numeric token", () => {
+  assert(isPublicVoteOtpToken("57952459"));
+  assert(!isPublicVoteOtpToken("579524"));
+  assert(!isPublicVoteOtpToken("5795245x"));
 });
 
 Deno.test("confirmation URL uses the Supabase verification route and callback", () => {
