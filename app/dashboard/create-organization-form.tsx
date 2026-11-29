@@ -7,7 +7,7 @@ import { AppIcon } from "../components/ui-icon";
 const initialState: OrganizationActionState = {};
 
 function makeSlug(value: string) {
-  return value.toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+  return value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 }
 
