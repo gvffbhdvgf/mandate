@@ -125,8 +125,10 @@ function makeDeliveries(payload: SendEmailHookPayload, webhookId: string): Deliv
           template: "supabase-email-change",
           to: email,
           vars: {
+            email: htmlSafe(email),
             new_email: htmlSafe(newEmail),
             confirmation_url: buildConfirmationUrl(siteUrl, tokenHashNew, action, redirectTo),
+            token: htmlSafe(token),
           },
           idempotencyKey: `supabase-auth:${webhookId}:email-change-current`,
         },
@@ -134,8 +136,10 @@ function makeDeliveries(payload: SendEmailHookPayload, webhookId: string): Deliv
           template: "supabase-email-change",
           to: newEmail,
           vars: {
+            email: htmlSafe(newEmail),
             new_email: htmlSafe(newEmail),
             confirmation_url: buildConfirmationUrl(siteUrl, tokenHash, action, redirectTo),
+            token: htmlSafe(tokenNew),
           },
           idempotencyKey: `supabase-auth:${webhookId}:email-change-new`,
         },
@@ -145,13 +149,16 @@ function makeDeliveries(payload: SendEmailHookPayload, webhookId: string): Deliv
     // Without secure email change, Supabase sends a single confirmation to the new address.
     const recipient = newEmail || email;
     const singleHash = tokenHash || tokenHashNew;
+    const singleToken = token || tokenNew;
     if (!recipient || !singleHash) throw new Error("EMAIL_CHANGE_PAYLOAD_INCOMPLETE");
     return [{
       template: "supabase-email-change",
       to: recipient,
       vars: {
+        email: htmlSafe(recipient),
         new_email: htmlSafe(newEmail || recipient),
         confirmation_url: buildConfirmationUrl(siteUrl, singleHash, action, redirectTo),
+        token: htmlSafe(singleToken),
       },
       idempotencyKey: `supabase-auth:${webhookId}:email-change-single`,
     }];
