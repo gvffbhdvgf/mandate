@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { requestPasswordResetAction, type AuthActionState } from "../actions/auth";
+import { AppIcon } from "../components/ui-icon";
 
 const initialState: AuthActionState = {};
 
@@ -13,7 +14,7 @@ export function ForgotPasswordForm() {
       {state.message && <p className="form-hint" role="status">{state.message}</p>}
       <form action={action} className="form-stack">
         <label>Email address<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
-        <button className="primary-button" disabled={pending}>{pending ? "Requesting…" : "Send password reset email"}</button>
+        <button className="primary-button" disabled={pending}>{pending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Requesting…</> : <><AppIcon name="mail" size={15} /> Send password reset email</>}</button>
       </form>
     </>
   );
