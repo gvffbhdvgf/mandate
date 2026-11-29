@@ -50,11 +50,11 @@ export function ParticipantVerificationForm({
     event.preventDefault();
     setMessage("");
     startTransition(async () => {
-      const result = await requestPublicParticipantOtp(email);
+      const result = await requestPublicParticipantOtp(email, slug);
       if (result.error) setMessage(result.error);
       else {
         setCodeSent(true);
-        setMessage("A six-digit verification code has been sent if this address can receive email.");
+        setMessage("An eight-digit verification code has been sent if this address can receive email.");
       }
     });
   }
@@ -157,20 +157,20 @@ export function ParticipantVerificationForm({
         </form>
       ) : (
         <form onSubmit={verifyCode} className="form-stack">
-          <label>Six-digit email code
+          <label>Eight-digit email code
             <input
               type="text"
               name="otp"
               inputMode="numeric"
               autoComplete="one-time-code"
-              pattern="[0-9]{6}"
-              maxLength={6}
+              pattern="[0-9]{8}"
+              maxLength={8}
               value={code}
-              onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+              onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 8))}
               required
             />
           </label>
-          <button className="primary-button" disabled={pending || code.length !== 6}>{pending ? "Verifying…" : "Verify email"}</button>
+          <button className="primary-button" disabled={pending || code.length !== 8}>{pending ? "Verifying…" : "Verify email"}</button>
           <button className="secondary-button" type="button" disabled={pending} onClick={() => { setCodeSent(false); setCode(""); setMessage(""); }}>Use a different email</button>
         </form>
       )}
