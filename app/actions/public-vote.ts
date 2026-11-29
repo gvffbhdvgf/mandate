@@ -71,10 +71,10 @@ export async function verifyPublicParticipantOtp(emailValue: string, tokenValue:
   const email = emailValue.trim().toLowerCase();
   const token = tokenValue.trim();
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-    || !/^\d{6}$/.test(token)
+    || !/^\d{8}$/.test(token)
     || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
     || slug.length > 80) {
-    return { error: "Enter the email address and six-digit code exactly as sent." };
+    return { error: "Enter the email address and eight-digit code exactly as sent." };
   }
 
   try {
