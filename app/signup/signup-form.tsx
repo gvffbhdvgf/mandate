@@ -56,6 +56,7 @@ export function SignupForm({ next }: { next: string }) {
         </label>
         <button className="primary-button" disabled={pending}>{pending ? "Creating account…" : "Create account"}</button>
       </form>
+      <p className="auth-foot">Already have an account? <Link href={`/login?next=${encodeURIComponent(next)}`}>Sign in</Link></p>
     </>
   );
 }

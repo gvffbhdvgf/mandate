@@ -7,6 +7,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 test("signup validates identity fields server-side and returns an explicit confirmation state", async () => {
   const auth = await read("../app/actions/auth.ts");
   const signup = await read("../app/signup/signup-form.tsx");
+  const signupPage = await read("../app/signup/page.tsx");
   assert.match(auth, /emailSchema = z\.string\(\)\.trim\(\)\.email\(\)\.max\(254\)/);
   assert.match(auth, /displayNameSchema = z\.string\(\)\.trim\(\)\.min\(2\)\.max\(160\)/);
   assert.match(auth, /passwordSchema = z\.string\(\)\.min\(10\)\.max\(128\)/);
@@ -16,6 +17,8 @@ test("signup validates identity fields server-side and returns an explicit confi
   assert.match(signup, /Resend confirmation email/);
   assert.match(signup, /Check your inbox and spam or junk folder/);
   assert.match(signup, /Continue to sign in/);
+  assert.match(signup, /Already have an account/);
+  assert.doesNotMatch(signupPage, /Already have an account/);
 });
 
 test("confirmation resend is account-enumeration-safe and explains rate limits", async () => {

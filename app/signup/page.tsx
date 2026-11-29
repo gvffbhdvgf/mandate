@@ -13,7 +13,6 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
         <h1>Create your account</h1>
         <p className="muted">Start organizing clear, accountable elections for your organization.</p>
         <SignupForm next={next} />
-        <p className="auth-foot">Already have an account? <Link href={`/login?next=${encodeURIComponent(next)}`}>Sign in</Link></p>
       </section>
     </main>
   );
