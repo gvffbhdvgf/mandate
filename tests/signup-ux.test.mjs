@@ -24,8 +24,8 @@ test("confirmation resend is account-enumeration-safe and explains rate limits",
   const login = await read("../app/login/login-form.tsx");
   assert.match(auth, /auth\.resend\(/);
   assert.match(auth, /If this address is eligible for confirmation/);
-  assert.match(auth, /rate-limited for security/);
-  assert.match(auth, /Password reset requests are rate-limited for security/);
+  assert.match(auth, /email sending limit has been reached/);
+  assert.match(auth, /password reset email sending limit has been reached/);
   assert.match(auth, /Choose a new password that is different from your current password/);
   assert.doesNotMatch(auth, /return \{ error: error\.message/);
   assert.match(signup, /resendConfirmationAction/);

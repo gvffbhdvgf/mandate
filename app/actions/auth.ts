@@ -41,9 +41,8 @@ function signUpErrorMessage(error: AuthProviderError): string {
   if (code === "weak_password") return "Choose a stronger password and try again.";
   if (code === "email_address_invalid") return "Enter a valid email address.";
   if (code === "email_address_not_authorized") return "Mandate could not send a confirmation email to this address. Contact your administrator if you need help.";
-  if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit") {
-    return "Too many registration attempts. Wait a few minutes before trying again.";
-  }
+  if (code === "over_email_send_rate_limit") return "The confirmation email sending limit has been reached. Wait for it to reset before trying again.";
+  if (code === "over_request_rate_limit") return "Too many registration attempts from this connection. Wait a few minutes before trying again.";
   if (code === "signup_disabled" || code === "email_provider_disabled") {
     return "New account registration is temporarily unavailable. Contact your administrator.";
   }
@@ -92,8 +91,11 @@ export async function signInAction(
       if (providerError.code === "invalid_credentials") {
         return { error: "The email or password is incorrect. Check your details or reset your password." };
       }
-      if (providerError.code === "over_request_rate_limit" || providerError.code === "over_email_send_rate_limit") {
-        return { error: "Too many sign-in attempts. Wait a few minutes before trying again." };
+      if (providerError.code === "over_request_rate_limit") {
+        return { error: "Too many sign-in attempts from this connection. Wait a few minutes before trying again." };
+      }
+      if (providerError.code === "over_email_send_rate_limit") {
+        return { error: "The email sending limit has been reached. Wait for it to reset before requesting another message." };
       }
       return { error: "Sign-in is temporarily unavailable. Please try again shortly." };
     }
@@ -163,10 +165,11 @@ export async function resendConfirmationAction(
     });
     if (error) {
       logProviderFailure("[auth.confirmation.resend] Supabase rejected resend", error as AuthProviderError);
-      if (error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit") {
-        return {
-          message: "Confirmation requests are rate-limited for security. Wait a few minutes before trying again. If an account is eligible, its message will arrive when the limit allows.",
-        };
+      if (error.code === "over_email_send_rate_limit") {
+        return { message: "The confirmation email sending limit has been reached. Wait for it to reset before requesting another message." };
+      }
+      if (error.code === "over_request_rate_limit") {
+        return { message: "Too many confirmation requests have come from this connection. Wait a few minutes before trying again." };
       }
       if (error.code === "email_address_not_authorized") {
         return { message: "Mandate cannot send confirmation emails to this address right now. Contact your administrator if you need help." };
@@ -197,8 +200,11 @@ export async function requestPasswordResetAction(
     });
     if (error) {
       logProviderFailure("[auth.password-reset] Supabase rejected reset request", error as AuthProviderError);
-      if (error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit") {
-        return { message: "Password reset requests are rate-limited for security. Wait a few minutes before trying again. If an account exists, a message will be sent when the limit allows." };
+      if (error.code === "over_email_send_rate_limit") {
+        return { message: "The password reset email sending limit has been reached. Wait for it to reset before requesting another message." };
+      }
+      if (error.code === "over_request_rate_limit") {
+        return { message: "Too many password reset requests have come from this connection. Wait a few minutes before trying again." };
       }
       if (error.code === "email_address_not_authorized") {
         return { message: "We could not send a password reset email right now. Contact your administrator if you need help." };
