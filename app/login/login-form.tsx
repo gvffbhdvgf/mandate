@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { resendConfirmationAction, signInAction, type AuthActionState } from "../actions/auth";
+import { AppIcon } from "../components/ui-icon";
 
 const initialState: AuthActionState = {};
 
@@ -33,7 +34,7 @@ export function LoginForm({ next, notice }: { next: string; notice?: string }) {
         </label>
         <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
         <p className="auth-foot"><Link href={`/forgot-password?next=${encodeURIComponent(next)}`}>Forgot your password?</Link></p>
-        <button className="primary-button" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
+        <button className="primary-button" disabled={pending}>{pending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Signing in…</> : <><AppIcon name="user" size={15} /> Sign in</>}</button>
       </form>
       {showResend && (
         <form action={resendAction} className="form-stack">
@@ -43,7 +44,7 @@ export function LoginForm({ next, notice }: { next: string; notice?: string }) {
           {resendState.error && <p className="form-error" role="alert">{resendState.error}</p>}
           {resendState.message && <p className="form-hint" role="status">{resendState.message}</p>}
           <button className="secondary-button" disabled={resendPending || !email.trim()}>
-            {resendPending ? "Requesting email…" : "Resend confirmation email"}
+            {resendPending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Requesting email…</> : <><AppIcon name="mail" size={15} /> Resend confirmation email</>}
           </button>
         </form>
       )}
