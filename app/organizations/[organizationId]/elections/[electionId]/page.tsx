@@ -12,6 +12,7 @@ import { SetupConfirmation } from "./setup-confirmation";
 import { PlatformFeeCheckout } from "./platform-fee-checkout";
 import { PublicElectionShare } from "./public-election-share";
 import { WorkspaceShell } from "../../../../components/workspace-shell";
+import { AppIcon } from "../../../../components/ui-icon";
 import { ActionToast } from "../../../../components/action-toast";
 import { formatDateTime, formatResultVisibility, formatStatusLabel, formatVotingMode } from "../../../../../lib/ui/presentation";
 import { buildElectionOpeningChecks } from "../../../../../lib/ui/election-readiness";
@@ -139,7 +140,7 @@ export default async function ElectionPage({ params, searchParams }: {
   const nextOpeningStep = openingChecks.find((check) => !check.complete);
 
   return (
-    <WorkspaceShell section="Election workspace" context={election.title} items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Organization", href: `/organizations/${organizationId}` }, ...(canManagePayments ? [{ label: "Finance", href: `/organizations/${organizationId}/finance` }] : []), { label: "Overview", href: `/organizations/${organizationId}/elections/${electionId}` }, ...(canViewRegister ? [{ label: "Voter register", href: `/organizations/${organizationId}/elections/${electionId}#voter-register` }] : []), { label: "Readiness", href: `/organizations/${organizationId}/elections/${electionId}#readiness` }, { label: "Lifecycle", href: `/organizations/${organizationId}/elections/${electionId}#lifecycle` }, { label: "Contests", href: `/organizations/${organizationId}/elections/${electionId}#contests` }, ...(publishedResults ? [{ label: "Results", href: `/organizations/${organizationId}/elections/${electionId}#results` }] : [])]} activeHref={`/organizations/${organizationId}/elections/${electionId}`} actions={<form action={signOutAction}><button className="quiet-button">Sign out</button></form>}>
+    <WorkspaceShell section="Election workspace" context={election.title} items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Organization", href: `/organizations/${organizationId}` }, ...(canManagePayments ? [{ label: "Finance", href: `/organizations/${organizationId}/finance` }] : []), { label: "Overview", href: `/organizations/${organizationId}/elections/${electionId}` }, ...(canViewRegister ? [{ label: "Voter register", href: `/organizations/${organizationId}/elections/${electionId}#voter-register` }] : []), { label: "Readiness", href: `/organizations/${organizationId}/elections/${electionId}#readiness` }, { label: "Lifecycle", href: `/organizations/${organizationId}/elections/${electionId}#lifecycle` }, { label: "Contests", href: `/organizations/${organizationId}/elections/${electionId}#contests` }, ...(publishedResults ? [{ label: "Results", href: `/organizations/${organizationId}/elections/${electionId}#results` }] : [])]} activeHref={`/organizations/${organizationId}/elections/${electionId}`} actions={<form action={signOutAction}><button className="quiet-button"><AppIcon name="logout" size={15} /> Sign out</button></form>}>
     <main className="dashboard-shell">
       <ActionToast message={imported === "1" ? "Voter register updated successfully. The committed count is now reflected below." : validated === "1" ? (source === "manual" ? "Voter entry validated. Review the staged record and confirm before adding it." : "CSV validation complete. Review the accepted count and confirm before adding voters.") : undefined} />
       <section className="dashboard-intro">
@@ -211,7 +212,7 @@ export default async function ElectionPage({ params, searchParams }: {
                   <p>Email is the supported invitation channel. Phone-only voters can be registered, but cannot receive invitations until another delivery channel is enabled.</p>
                   <p>CSV only · up to 10 MB · maximum 25,000 voters · voter references must be unique.</p>
                 </div>
-                <Link className="secondary-button" href="/voter-register-template.csv" download>Download CSV template</Link>
+                <Link className="secondary-button" href="/voter-register-template.csv" download><AppIcon name="download" size={15} /> Download CSV template</Link>
               </div>
               <ManualVoterForm organizationId={organizationId} electionId={electionId} votingMode={election.voting_mode} />
               <VoterImportForm organizationId={organizationId} electionId={electionId} votingMode={election.voting_mode} />
