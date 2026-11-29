@@ -21,7 +21,7 @@ export default async function DashboardPage() {
   const organizations = organizationRows ?? [];
 
   return (
-    <WorkspaceShell section="Dashboard" items={[{ label: "Dashboard", href: "/dashboard" }]} activeHref="/dashboard" actions={<form action={signOutAction}><button className="quiet-button">Sign out</button></form>}>
+    <WorkspaceShell section="Dashboard" items={[{ label: "Dashboard", href: "/dashboard" }]} activeHref="/dashboard" actions={<form action={signOutAction}><button className="quiet-button"><AppIcon name="logout" size={15} /> Sign out</button></form>}>
       <main className="dashboard-shell dashboard-shell--workspace">
         <section className="dashboard-intro dashboard-intro--workspace">
           <div className="dashboard-intro-copy">
