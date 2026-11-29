@@ -10,6 +10,7 @@ import { ElectionLifecycleControls } from "./lifecycle-controls";
 import { ElectionAuditTimeline } from "./audit-timeline";
 import { SetupConfirmation } from "./setup-confirmation";
 import { PlatformFeeCheckout } from "./platform-fee-checkout";
+import { PublicElectionShare } from "./public-election-share";
 import { WorkspaceShell } from "../../../../components/workspace-shell";
 import { ActionToast } from "../../../../components/action-toast";
 import { formatDateTime, formatResultVisibility, formatStatusLabel, formatVotingMode } from "../../../../../lib/ui/presentation";
@@ -173,12 +174,15 @@ export default async function ElectionPage({ params, searchParams }: {
           <h2>Email-verified voting credits</h2>
           <p className="muted">Participants verify an email address, purchase credits through Paystack, and cast ballots without their contact identity being written to ballot records.</p>
           <div className="summary-grid">
-            <div><span>Public link</span><strong>{election.public_slug ? `/public-vote/${election.public_slug}` : "Not configured"}</strong></div>
+            <div><span>Public link</span><strong>{election.status === "open" || election.status === "paused" ? "Ready to share" : "Available after opening"}</strong></div>
             <div><span>Credit price</span><strong>{election.currency === "KES" && election.price_per_credit_minor ? `KSh ${(Number(election.price_per_credit_minor)/100).toFixed(2)}` : "Not configured"}</strong></div>
             <div><span>Participant cap</span><strong>{election.max_credits_per_participant ?? "Not configured"}</strong></div>
             <div><span>Platform approval</span><strong>{election.paid_voting_authorized_at ? "Authorized" : "Pending"}</strong></div>
           </div>
         </section>
+      )}
+      {election.voting_mode === "public_paid" && election.public_slug && (election.status === "open" || election.status === "paused") && (
+        <PublicElectionShare electionTitle={election.title} slug={election.public_slug} paused={election.status === "paused"} />
       )}
       {canManagePayments && platformFeeQuote && ["draft", "scheduled"].includes(election.status) && election.voting_mode !== "public_paid" && (
         <PlatformFeeCheckout organizationId={organizationId} electionId={electionId} quote={platformFeeQuote} />

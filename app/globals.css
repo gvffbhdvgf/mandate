@@ -599,3 +599,27 @@ h1 em { font-weight: 650; }
   .finance-metric strong { font-size: 20px; }
   .finance-row { align-items: flex-start; }
 }
+
+
+.public-election-share {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 18px 0 24px;
+  border-color: #C9D9CC;
+  background: linear-gradient(135deg, #F7FAF6 0%, #FFFFFF 72%);
+}
+.public-election-share-copy { min-width: 0; max-width: 680px; }
+.public-election-share-copy h2 { margin: 0 0 8px; color: var(--forest); font-size: 20px; font-weight: 750; letter-spacing: -.025em; }
+.public-election-share-copy .muted { margin: 0; font-size: 13px; }
+.public-election-share-copy .form-success,
+.public-election-share-copy .form-error,
+.public-election-share-copy .form-hint { margin: 12px 0 0; }
+.public-election-share-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: 10px; }
+.public-election-share-actions a { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+@media (max-width: 640px) {
+  .public-election-share { align-items: stretch; flex-direction: column; }
+  .public-election-share-actions { width: 100%; }
+  .public-election-share-actions > * { flex: 1 1 100%; }
+}
