@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { createSupabaseServerClient } from "../../lib/supabase/server";
 import { validatePaystackAuthorizationUrl } from "../../lib/payments/paystack";
 
@@ -31,17 +32,30 @@ export async function getPublicElectionDetails(slug: string): Promise<PublicElec
   }
 }
 
-export async function requestPublicParticipantOtp(emailValue: string) {
+export async function requestPublicParticipantOtp(emailValue: string, slug: string) {
   const email = emailValue.trim().toLowerCase();
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { error: "Enter a valid email address." };
   }
 
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) {
+    return { error: "This election address is invalid. Reload the page and try again." };
+  }
+
   try {
+    const requestHeaders = await headers();
+    const origin = requestHeaders.get("origin")
+      ?? (requestHeaders.get("host") ? `https://${requestHeaders.get("host")}` : "http://localhost:3001");
+    const callbackUrl = new URL("/auth/callback", origin);
+    callbackUrl.searchParams.set("next", `/public-vote/${slug}`);
+
     const supabase = await createSupabaseServerClient();
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      options: { shouldCreateUser: true },
+      options: {
+        shouldCreateUser: true,
+        emailRedirectTo: callbackUrl.toString(),
+      },
     });
     if (error) {
       // Avoid revealing whether the address already has an account.
