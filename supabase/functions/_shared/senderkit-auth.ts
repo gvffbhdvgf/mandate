@@ -7,12 +7,16 @@ export type SupabaseAuthEmailAction =
   | "identity_linked_notification" | "identity_unlinked_notification"
   | "mfa_factor_enrolled_notification" | "mfa_factor_unenrolled_notification";
 
-export function isPublicVoteOtpRedirect(value: string | undefined): boolean {
-  if (!value) return false;
+export function isPublicVoteOtpRedirect(value: string | undefined, siteUrl: string | undefined): boolean {
+  if (!value || !siteUrl) return false;
   try {
-    const url = new URL(value);
-    const next = url.searchParams.get("next") ?? "";
-    return url.pathname === "/auth/callback"
+    const callback = new URL(value);
+    const site = new URL(siteUrl);
+    const next = callback.searchParams.get("next") ?? "";
+    return site.protocol === "https:"
+      && callback.protocol === "https:"
+      && callback.origin === site.origin
+      && callback.pathname === "/auth/callback"
       && /^\/public-vote\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(next);
   } catch {
     return false;
