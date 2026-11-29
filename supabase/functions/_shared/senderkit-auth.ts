@@ -1,5 +1,9 @@
 export const PUBLIC_VOTE_OTP_TEMPLATE = "mandate_public_voter_email_verification";
 
+export function isPublicVoteOtpToken(value: string): boolean {
+  return /^\d{8}$/.test(value);
+}
+
 export type SupabaseAuthEmailAction =
   | "signup" | "magiclink" | "recovery" | "invite" | "email_change"
   | "reauthentication" | "email" | "password_changed_notification"
