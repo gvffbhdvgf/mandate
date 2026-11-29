@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { confirmElectionSetupAction } from "../../../../actions/elections";
+import { AppIcon } from "../../../../components/ui-icon";
 
 export function SetupConfirmation({
   electionId, confirmed,
@@ -30,7 +31,7 @@ export function SetupConfirmation({
           if (result.error) setError(result.error);
           else window.location.reload();
         })}>
-        {pending ? "Recording confirmation…" : confirmed ? "Reconfirm current setup" : "Confirm election setup"}
+        {pending ? <><AppIcon name="loader" size={15} className="icon-spin" /> Recording confirmation…</> : <><AppIcon name="shield" size={15} /> {confirmed ? "Reconfirm current setup" : "Confirm election setup"}</>}
       </button>
     </section>
   );
