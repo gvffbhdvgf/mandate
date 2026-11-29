@@ -1,0 +1,43 @@
+import {
+  buildConfirmationUrl,
+  htmlSafe,
+  isPublicVoteOtpRedirect,
+} from "../_shared/senderkit-auth.ts";
+
+Deno.test("public-vote OTP redirect is explicitly recognized", () => {
+  assert(isPublicVoteOtpRedirect("https://mandate.example/auth/callback?next=%2Fpublic-vote%2Fannual-leadership"));
+  assert(!isPublicVoteOtpRedirect("https://mandate.example/auth/callback?next=%2Fdashboard"));
+  assert(!isPublicVoteOtpRedirect("https://attacker.example/auth/callback?next=%2Fpublic-vote%2Fannual-leadership"));
+  assert(!isPublicVoteOtpRedirect("not a url"));
+});
+
+Deno.test("confirmation URL uses the Supabase verification route and callback", () => {
+  const result = new URL(buildConfirmationUrl(
+    "https://mandate.example",
+    "token-hash",
+    "recovery",
+    "https://mandate.example/auth/callback?next=%2Freset-password",
+  ));
+  assert(result.pathname === "/auth/v1/verify");
+  assert(result.searchParams.get("token") === "token-hash");
+  assert(result.searchParams.get("type") === "recovery");
+  assert(result.searchParams.get("redirect_to") === "https://mandate.example/auth/callback?next=%2Freset-password");
+});
+
+Deno.test("confirmation URL rejects insecure production site URLs", () => {
+  let rejected = false;
+  try {
+    buildConfirmationUrl("http://mandate.example", "hash", "signup");
+  } catch {
+    rejected = true;
+  }
+  assert(rejected);
+});
+
+Deno.test("HTML values are encoded before template interpolation", () => {
+  assert(htmlSafe("<script>alert('x')</script>") === "&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;");
+});
+
+function assert(condition: boolean): asserts condition {
+  if (!condition) throw new Error("Assertion failed");
+}
