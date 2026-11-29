@@ -850,3 +850,21 @@ button[aria-busy="true"], [aria-busy="true"] button { cursor: progress; }
   }
 }
 
+/* Lucide alignment: icons remain decorative, consistently sized and optically aligned. */
+.primary-button > svg, .secondary-button > svg, .quiet-button > svg, .danger-button > svg,
+.nav-cta > svg, .hero-actions a > svg, .public-election-share-actions a > svg,
+.workspace-nav-icon > svg, .sidebar-footer-mark > svg, .eyebrow > svg,
+.summary-grid span > svg, .hero-steps li > span > svg, .winner-label > svg {
+  display: inline-block;
+  flex: 0 0 auto;
+  vertical-align: -0.16em;
+}
+.hero-steps li > span {
+  display: inline-grid;
+  place-items: center;
+}
+.eyebrow, .summary-grid span, .winner-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
