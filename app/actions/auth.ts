@@ -40,6 +40,7 @@ function signUpErrorMessage(error: AuthProviderError): string {
 
   if (code === "weak_password") return "Choose a stronger password and try again.";
   if (code === "email_address_invalid") return "Enter a valid email address.";
+  if (code === "email_address_not_authorized") return "Mandate could not send a confirmation email to this address. Contact your administrator if you need help.";
   if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit") {
     return "Too many registration attempts. Wait a few minutes before trying again.";
   }
@@ -167,6 +168,9 @@ export async function resendConfirmationAction(
           message: "Confirmation requests are rate-limited for security. Wait a few minutes before trying again. If an account is eligible, its message will arrive when the limit allows.",
         };
       }
+      if (error.code === "email_address_not_authorized") {
+        return { message: "Mandate cannot send confirmation emails to this address right now. Contact your administrator if you need help." };
+      }
     }
   } catch (cause) {
     logUnexpectedFailure("[auth.confirmation.resend] Unexpected resend failure", cause);
@@ -191,7 +195,15 @@ export async function requestPasswordResetAction(
     const { error } = await supabase.auth.resetPasswordForEmail(email.data, {
       redirectTo: authCallbackUrl("/reset-password"),
     });
-    if (error) logProviderFailure("[auth.password-reset] Supabase rejected reset request", error as AuthProviderError);
+    if (error) {
+      logProviderFailure("[auth.password-reset] Supabase rejected reset request", error as AuthProviderError);
+      if (error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit") {
+        return { message: "Password reset requests are rate-limited for security. Wait a few minutes before trying again. If an account exists, a message will be sent when the limit allows." };
+      }
+      if (error.code === "email_address_not_authorized") {
+        return { message: "We could not send a password reset email right now. Contact your administrator if you need help." };
+      }
+    }
   } catch (cause) {
     logUnexpectedFailure("[auth.password-reset] Unexpected reset request failure", cause);
   }
@@ -217,6 +229,8 @@ export async function updatePasswordAction(
     const { error } = await supabase.auth.updateUser({ password });
     if (error) {
       logProviderFailure("[auth.password-reset] Password update failed", error as AuthProviderError);
+      if (error.code === "same_password") return { error: "Choose a new password that is different from your current password." };
+      if (error.code === "weak_password") return { error: "Choose a stronger password and try again." };
       return { error: "We couldn't update your password. Request a new reset link and try again." };
     }
   } catch (cause) {
