@@ -1,11 +1,19 @@
 "use server";
 
-import { headers } from "next/headers";
+import { env } from "cloudflare:workers";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { createSupabaseServerClient } from "../../lib/supabase/server";
 import { safeInternalPath } from "../../lib/navigation";
 
-export type AuthActionState = { error?: string; message?: string; needsConfirmation?: boolean };
+export type AuthActionState = {
+  error?: string;
+  message?: string;
+  needsConfirmation?: boolean;
+  status?: "confirmation_required" | "sent";
+  email?: string;
+  next?: string;
+};
 
 type AuthProviderError = {
   code?: string;
@@ -13,54 +21,85 @@ type AuthProviderError = {
   message: string;
 };
 
+const emailSchema = z.string().trim().email().max(254);
+const displayNameSchema = z.string().trim().min(2).max(160);
+const passwordSchema = z.string().min(10).max(128);
+
+function logProviderFailure(scope: string, error: AuthProviderError) {
+  // Provider messages may contain personal data. Keep diagnostics limited to safe metadata.
+  console.warn(scope, { code: error.code ?? "unknown", status: error.status ?? null });
+}
+
+function logUnexpectedFailure(scope: string, cause: unknown) {
+  console.error(scope, { name: cause instanceof Error ? cause.name : "unknown" });
+}
+
 function signUpErrorMessage(error: AuthProviderError): string {
   const code = error.code ?? "unknown";
-  const message = error.message.toLowerCase();
+  logProviderFailure("[auth.signup] Supabase rejected sign-up", error);
 
-  // Keep provider details and personal data out of the browser response.
-  // The safe code/status pair is available in Cloudflare Worker logs for diagnosis.
-  console.error("[auth.signup] Supabase rejected sign-up", {
-    code,
-    status: error.status ?? null,
-  });
-
-  if (code === "email_exists" || code === "user_already_exists") {
-    return "An account with this email may already exist. Try signing in or resetting your password.";
-  }
-  if (code === "weak_password") {
-    return "Choose a stronger password and try again.";
-  }
-  if (code === "email_address_invalid") {
-    return "Enter a valid email address and try again.";
-  }
+  if (code === "weak_password") return "Choose a stronger password and try again.";
+  if (code === "email_address_invalid") return "Enter a valid email address.";
   if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit") {
-    return "Too many confirmation attempts. Wait a little before trying again.";
+    return "Too many registration attempts. Wait a few minutes before trying again.";
   }
   if (code === "signup_disabled" || code === "email_provider_disabled") {
-    return "New account registration is currently disabled. Contact your system administrator.";
+    return "New account registration is temporarily unavailable. Contact your administrator.";
   }
-  if (code === "redirect_to_not_allowed" || message.includes("redirect")) {
-    return "Account confirmation is not configured for this application address. Contact your system administrator.";
+  if (code === "redirect_to_not_allowed") {
+    return "Mandate's confirmation address is not configured correctly. Contact your administrator.";
   }
+  // Do not reveal whether an email address is already registered.
+  return "We couldn't complete registration. If you already have an account, sign in or reset your password.";
+}
 
-  return "We could not create your account. Please try again. If the problem continues, contact your system administrator.";
+function canonicalSiteOrigin(): string {
+  const configured = env.MANDATE_SITE_URL;
+  if (!configured) throw new Error("MANDATE_SITE_URL is not configured");
+  const url = new URL(configured);
+  if (url.username || url.password || (url.protocol !== "https:" && url.hostname !== "localhost")) {
+    throw new Error("MANDATE_SITE_URL must be a trusted HTTPS origin");
+  }
+  return url.origin;
+}
+
+function authCallbackUrl(next: string): string {
+  return new URL(`/auth/callback?next=${encodeURIComponent(safeInternalPath(next))}`, canonicalSiteOrigin()).toString();
 }
 
 export async function signInAction(
   _previousState: AuthActionState,
   formData: FormData,
 ): Promise<AuthActionState> {
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const email = emailSchema.safeParse(String(formData.get("email") ?? "").trim().toLowerCase());
   const password = String(formData.get("password") ?? "");
   const next = safeInternalPath(String(formData.get("next") ?? ""));
-  if (!email || !password) return { error: "Enter your email and password." };
+  if (!email.success || !password) return { error: "Enter a valid email address and your password." };
 
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error?.code === "email_not_confirmed") {
-    return { error: "Your account is awaiting email confirmation. Open the confirmation email before signing in.", needsConfirmation: true };
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { error } = await supabase.auth.signInWithPassword({ email: email.data, password });
+    if (error) {
+      const providerError = error as AuthProviderError;
+      logProviderFailure("[auth.signin] Supabase rejected sign-in", providerError);
+      if (providerError.code === "email_not_confirmed" || providerError.message.toLowerCase().includes("email not confirmed")) {
+        return {
+          error: "Your email address still needs confirmation. Use the option below to request a new confirmation email.",
+          needsConfirmation: true,
+        };
+      }
+      if (providerError.code === "invalid_credentials") {
+        return { error: "The email or password is incorrect. Check your details or reset your password." };
+      }
+      if (providerError.code === "over_request_rate_limit" || providerError.code === "over_email_send_rate_limit") {
+        return { error: "Too many sign-in attempts. Wait a few minutes before trying again." };
+      }
+      return { error: "Sign-in is temporarily unavailable. Please try again shortly." };
+    }
+  } catch (cause) {
+    logUnexpectedFailure("[auth.signin] Unexpected sign-in failure", cause);
+    return { error: "Sign-in is temporarily unavailable. Please try again shortly." };
   }
-  if (error) return { error: "We could not sign you in. Check your details and try again." };
 
   redirect(next);
 }
@@ -69,83 +108,74 @@ export async function signUpAction(
   _previousState: AuthActionState,
   formData: FormData,
 ): Promise<AuthActionState> {
-  const displayName = String(formData.get("displayName") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  const password = String(formData.get("password") ?? "");
+  const displayName = displayNameSchema.safeParse(String(formData.get("displayName") ?? ""));
+  const email = emailSchema.safeParse(String(formData.get("email") ?? "").trim().toLowerCase());
+  const password = passwordSchema.safeParse(String(formData.get("password") ?? ""));
   const next = safeInternalPath(String(formData.get("next") ?? ""));
-  if (displayName.length < 2 || displayName.length > 160) return { error: "Enter your name (2–160 characters)." };
-  if (!email || password.length < 10) return { error: "Enter a valid email and a password of at least 10 characters." };
 
-  const requestHeaders = await headers();
-  const origin = requestHeaders.get("origin")
-    ?? (requestHeaders.get("host") ? `https://${requestHeaders.get("host")}` : "http://localhost:3001");
-
-  const callbackUrl = new URL("/auth/callback", origin);
-  callbackUrl.searchParams.set("next", next);
+  if (!displayName.success) return { error: "Enter your name (2–160 characters)." };
+  if (!email.success) return { error: "Enter a valid email address." };
+  if (!password.success) return { error: "Use a password between 10 and 128 characters." };
 
   let sessionCreated = false;
-  let authError: AuthProviderError | null = null;
   try {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
+      email: email.data,
+      password: password.data,
       options: {
-        emailRedirectTo: callbackUrl.toString(),
-        data: { display_name: displayName },
+        emailRedirectTo: authCallbackUrl(next),
+        data: { display_name: displayName.data },
       },
     });
+    if (error) return { error: signUpErrorMessage(error as AuthProviderError) };
     sessionCreated = Boolean(data.session);
-    authError = error;
   } catch (cause) {
-    console.error("[auth.signup] Unexpected sign-up exception", {
-      name: cause instanceof Error ? cause.name : "unknown",
-    });
-    return { error: "Account creation is temporarily unavailable. Please try again later." };
+    logUnexpectedFailure("[auth.signup] Unexpected sign-up failure", cause);
+    return { error: "Registration is temporarily unavailable. Please try again shortly." };
   }
 
-  if (authError) return { error: signUpErrorMessage(authError) };
   if (sessionCreated) redirect(next);
-  redirect(`/login?notice=confirm&next=${encodeURIComponent(next)}`);
+
+  return {
+    status: "confirmation_required",
+    email: email.data,
+    next,
+    message: "If this email address can be registered, we've requested a confirmation email. Open the link in that message before signing in.",
+  };
 }
 
 export async function resendConfirmationAction(
   _previousState: AuthActionState,
   formData: FormData,
 ): Promise<AuthActionState> {
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const email = emailSchema.safeParse(String(formData.get("email") ?? "").trim().toLowerCase());
   const next = safeInternalPath(String(formData.get("next") ?? ""));
-  if (!email || email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
-    return { error: "Enter a valid email address before requesting another confirmation email." };
-  }
-
-  const requestHeaders = await headers();
-  const origin = requestHeaders.get("origin")
-    ?? (requestHeaders.get("host") ? `https://${requestHeaders.get("host")}` : "http://localhost:3001");
-  const callbackUrl = new URL("/auth/callback", origin);
-  callbackUrl.searchParams.set("next", next);
+  if (!email.success) return { error: "Enter a valid email address before requesting another confirmation email." };
 
   try {
     const supabase = await createSupabaseServerClient();
     const { error } = await supabase.auth.resend({
       type: "signup",
-      email,
-      options: { emailRedirectTo: callbackUrl.toString() },
+      email: email.data,
+      options: { emailRedirectTo: authCallbackUrl(next) },
     });
     if (error) {
-      console.error("[auth.confirmation.resend] Supabase rejected resend", {
-        code: error.code ?? "unknown",
-        status: error.status ?? null,
-      });
+      logProviderFailure("[auth.confirmation.resend] Supabase rejected resend", error as AuthProviderError);
+      if (error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit") {
+        return {
+          message: "Confirmation requests are rate-limited for security. Wait a few minutes before trying again. If an account is eligible, its message will arrive when the limit allows.",
+        };
+      }
     }
   } catch (cause) {
-    console.error("[auth.confirmation.resend] Unexpected resend exception", {
-      name: cause instanceof Error ? cause.name : "unknown",
-    });
+    logUnexpectedFailure("[auth.confirmation.resend] Unexpected resend failure", cause);
   }
 
+  // Keep the response identical for existing, missing and already-confirmed addresses.
   return {
-    message: "If this address is eligible for confirmation, a new email will be sent. Check your inbox and spam folder.",
+    status: "sent",
+    message: "We received your request. If this address is eligible for confirmation, a message will be sent. Check your inbox and spam folder. If nothing arrives, wait a few minutes before trying again.",
   };
 }
 
@@ -153,36 +183,21 @@ export async function requestPasswordResetAction(
   _previousState: AuthActionState,
   formData: FormData,
 ): Promise<AuthActionState> {
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { error: "Enter a valid email address." };
-  }
-
-  const requestHeaders = await headers();
-  const origin = requestHeaders.get("origin")
-    ?? (requestHeaders.get("host") ? `https://${requestHeaders.get("host")}` : "http://localhost:3001");
-  const callbackUrl = new URL("/auth/callback", origin);
-  callbackUrl.searchParams.set("next", "/reset-password");
+  const email = emailSchema.safeParse(String(formData.get("email") ?? "").trim().toLowerCase());
+  if (!email.success) return { error: "Enter a valid email address." };
 
   try {
     const supabase = await createSupabaseServerClient();
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: callbackUrl.toString(),
+    const { error } = await supabase.auth.resetPasswordForEmail(email.data, {
+      redirectTo: authCallbackUrl("/reset-password"),
     });
-    if (error) {
-      console.error("[auth.password-reset] Supabase rejected reset request", {
-        code: error.code ?? "unknown",
-        status: error.status ?? null,
-      });
-    }
+    if (error) logProviderFailure("[auth.password-reset] Supabase rejected reset request", error as AuthProviderError);
   } catch (cause) {
-    console.error("[auth.password-reset] Unexpected reset exception", {
-      name: cause instanceof Error ? cause.name : "unknown",
-    });
+    logUnexpectedFailure("[auth.password-reset] Unexpected reset request failure", cause);
   }
 
   // The same response is returned whether or not an account exists.
-  return { message: "If an account exists for that address, a password reset email will be sent. Check your inbox and spam folder." };
+  return { message: "If an account exists for that address, a password reset email has been requested. Check your inbox and spam folder." };
 }
 
 export async function updatePasswordAction(
@@ -191,22 +206,22 @@ export async function updatePasswordAction(
 ): Promise<AuthActionState> {
   const password = String(formData.get("password") ?? "");
   const confirmation = String(formData.get("confirmPassword") ?? "");
-  if (password.length < 10) return { error: "Choose a password of at least 10 characters." };
+  if (password.length < 10 || password.length > 128) return { error: "Use a password between 10 and 128 characters." };
   if (password !== confirmation) return { error: "The passwords do not match." };
 
-  const supabase = await createSupabaseServerClient();
-  const { data: { user }, error: userError } = await supabase.auth.getUser();
-  if (userError || !user) {
-    return { error: "Your reset session is missing or expired. Request a new password reset link." };
-  }
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) return { error: "Your reset session is missing or expired. Request a new password reset link." };
 
-  const { error } = await supabase.auth.updateUser({ password });
-  if (error) {
-    console.error("[auth.password-reset] Password update failed", {
-      code: error.code ?? "unknown",
-      status: error.status ?? null,
-    });
-    return { error: "We could not update your password. Request a new reset link and try again." };
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) {
+      logProviderFailure("[auth.password-reset] Password update failed", error as AuthProviderError);
+      return { error: "We couldn't update your password. Request a new reset link and try again." };
+    }
+  } catch (cause) {
+    logUnexpectedFailure("[auth.password-reset] Unexpected password update failure", cause);
+    return { error: "Password update is temporarily unavailable. Request a new reset link and try again." };
   }
 
   redirect("/dashboard");
@@ -214,6 +229,7 @@ export async function updatePasswordAction(
 
 export async function signOutAction() {
   const supabase = await createSupabaseServerClient();
-  await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut();
+  if (error) logProviderFailure("[auth.signout] Supabase rejected sign-out", error as AuthProviderError);
   redirect("/login");
 }

@@ -277,7 +277,8 @@ test("M2 election setup drafts are resumable and authority confirmation is enfor
 test("signup failures return safe guidance and log provider diagnostics", async () => {
   const auth = await read("../app/actions/auth.ts");
   assert.match(auth, /function signUpErrorMessage/);
-  assert.match(auth, /email_exists/);
+  assert.doesNotMatch(auth, /email_exists|user_already_exists/);
+  assert.match(auth, /Do not reveal whether an email address is already registered/);
   assert.match(auth, /weak_password/);
   assert.match(auth, /over_email_send_rate_limit/);
   assert.match(auth, /redirect_to_not_allowed/);
@@ -690,7 +691,7 @@ test("unconfirmed accounts receive explicit sign-in guidance and can request a s
   assert.match(actions, /type: "signup"/);
   assert.match(actions, /If this address is eligible for confirmation/);
   assert.match(actions, /safeInternalPath/);
-  assert.match(form, /waiting for email confirmation/);
+  assert.match(actions, /Your email address still needs confirmation/);
   assert.match(form, /Resend confirmation email/);
   assert.match(form, /state\.needsConfirmation/);
   assert.match(form, /role="status"/);
