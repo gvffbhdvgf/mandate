@@ -28,14 +28,21 @@ export function isPublicVoteOtpRedirect(value: string | undefined, siteUrl: stri
 }
 
 export function buildConfirmationUrl(
+  supabaseUrl: string,
   siteUrl: string,
   tokenHash: string,
   action: string,
   redirectTo?: string,
 ): string {
+  const supabase = new URL(supabaseUrl);
+  if (supabase.protocol !== "https:" || supabase.username || supabase.password) {
+    throw new Error("SUPABASE_URL_MUST_USE_TRUSTED_HTTPS");
+  }
   const site = new URL(siteUrl);
-  if (site.protocol !== "https:") throw new Error("AUTH_SITE_URL_MUST_USE_HTTPS");
-  const url = new URL("/auth/v1/verify", site);
+  if (site.protocol !== "https:" && site.hostname !== "localhost") {
+    throw new Error("AUTH_SITE_URL_MUST_USE_HTTPS");
+  }
+  const url = new URL("/auth/v1/verify", supabase);
   url.searchParams.set("token", tokenHash);
   url.searchParams.set("type", action);
   if (redirectTo) {

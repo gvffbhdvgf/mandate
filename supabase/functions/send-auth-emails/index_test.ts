@@ -22,25 +22,47 @@ Deno.test("public-vote OTP accepts the configured eight-digit numeric token", ()
 
 Deno.test("confirmation URL uses the Supabase verification route and callback", () => {
   const result = new URL(buildConfirmationUrl(
+    "https://yhdosrhtzcsfqfuuqhsk.supabase.co",
     "https://mandate.example",
     "token-hash",
     "recovery",
     "https://mandate.example/auth/callback?next=%2Freset-password",
   ));
+  assert(result.origin === "https://yhdosrhtzcsfqfuuqhsk.supabase.co");
   assert(result.pathname === "/auth/v1/verify");
   assert(result.searchParams.get("token") === "token-hash");
   assert(result.searchParams.get("type") === "recovery");
   assert(result.searchParams.get("redirect_to") === "https://mandate.example/auth/callback?next=%2Freset-password");
 });
 
-Deno.test("confirmation URL rejects insecure production site URLs", () => {
-  let rejected = false;
+Deno.test("confirmation URL rejects insecure project and production site URLs", () => {
+  let insecureProjectRejected = false;
   try {
-    buildConfirmationUrl("http://mandate.example", "hash", "signup");
+    buildConfirmationUrl("http://supabase.example", "https://mandate.example", "hash", "signup");
   } catch {
-    rejected = true;
+    insecureProjectRejected = true;
   }
-  assert(rejected);
+  assert(insecureProjectRejected);
+
+  let insecureSiteRejected = false;
+  try {
+    buildConfirmationUrl("https://project-ref.supabase.co", "http://mandate.example", "hash", "signup");
+  } catch {
+    insecureSiteRejected = true;
+  }
+  assert(insecureSiteRejected);
+});
+
+Deno.test("confirmation links use the Supabase API host, not the application site URL", () => {
+  const result = new URL(buildConfirmationUrl(
+    "https://project-ref.supabase.co",
+    "https://mandate.example",
+    "hash",
+    "signup",
+    "https://mandate.example/auth/callback?next=%2Fdashboard",
+  ));
+  assert(result.hostname === "project-ref.supabase.co");
+  assert(result.searchParams.get("redirect_to") === "https://mandate.example/auth/callback?next=%2Fdashboard");
 });
 
 Deno.test("HTML values are encoded before template interpolation", () => {

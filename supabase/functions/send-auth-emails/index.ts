@@ -103,7 +103,7 @@ function notificationDetails(action: SupabaseAuthEmailAction, user: HookUser, em
   }
 }
 
-function makeDeliveries(payload: SendEmailHookPayload, webhookId: string): Delivery[] {
+function makeDeliveries(payload: SendEmailHookPayload, webhookId: string, supabaseUrl: string): Delivery[] {
   const user = payload.user ?? {};
   const emailData = payload.email_data ?? {};
   const action = emailData.email_action_type as SupabaseAuthEmailAction | undefined;
@@ -128,7 +128,7 @@ function makeDeliveries(payload: SendEmailHookPayload, webhookId: string): Deliv
           vars: {
             email: htmlSafe(email),
             new_email: htmlSafe(newEmail),
-            confirmation_url: buildConfirmationUrl(siteUrl, tokenHashNew, action, redirectTo),
+            confirmation_url: buildConfirmationUrl(supabaseUrl, siteUrl, tokenHashNew, action, redirectTo),
             token: htmlSafe(token),
           },
           idempotencyKey: `supabase-auth:${webhookId}:email-change-current`,
@@ -139,7 +139,7 @@ function makeDeliveries(payload: SendEmailHookPayload, webhookId: string): Deliv
           vars: {
             email: htmlSafe(newEmail),
             new_email: htmlSafe(newEmail),
-            confirmation_url: buildConfirmationUrl(siteUrl, tokenHash, action, redirectTo),
+            confirmation_url: buildConfirmationUrl(supabaseUrl, siteUrl, tokenHash, action, redirectTo),
             token: htmlSafe(tokenNew),
           },
           idempotencyKey: `supabase-auth:${webhookId}:email-change-new`,
@@ -158,7 +158,7 @@ function makeDeliveries(payload: SendEmailHookPayload, webhookId: string): Deliv
       vars: {
         email: htmlSafe(recipient),
         new_email: htmlSafe(newEmail || recipient),
-        confirmation_url: buildConfirmationUrl(siteUrl, singleHash, action, redirectTo),
+        confirmation_url: buildConfirmationUrl(supabaseUrl, siteUrl, singleHash, action, redirectTo),
         token: htmlSafe(singleToken),
       },
       idempotencyKey: `supabase-auth:${webhookId}:email-change-single`,
@@ -211,7 +211,7 @@ function makeDeliveries(payload: SendEmailHookPayload, webhookId: string): Deliv
   };
   if (action !== "reauthentication") {
     if (!tokenHash) throw new Error("AUTH_TOKEN_HASH_MISSING");
-    vars.confirmation_url = buildConfirmationUrl(siteUrl, tokenHash, action, redirectTo);
+    vars.confirmation_url = buildConfirmationUrl(supabaseUrl, siteUrl, tokenHash, action, redirectTo);
   }
   return [{
     template,
@@ -244,9 +244,15 @@ Deno.serve(async (request: Request) => {
   const webhookId = request.headers.get("webhook-id");
   if (!webhookId || webhookId.length > 200) return json(400, { error: "WEBHOOK_ID_REQUIRED" });
 
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+  if (!supabaseUrl) {
+    console.error("[send-auth-emails] Supabase project URL is missing");
+    return json(503, { error: "AUTH_EMAIL_DELIVERY_NOT_CONFIGURED" });
+  }
+
   let deliveries: Delivery[];
   try {
-    deliveries = makeDeliveries(payload, webhookId);
+    deliveries = makeDeliveries(payload, webhookId, supabaseUrl);
   } catch (error) {
     const reason = error instanceof Error ? error.message : "INVALID_EMAIL_HOOK_PAYLOAD";
     if (reason === "UNSUPPORTED_EMAIL_ACTION") return json(422, { error: reason });
