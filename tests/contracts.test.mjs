@@ -485,7 +485,7 @@ test("public participant verification uses email OTP and keeps identity out of b
   assert.match(actions, /signInWithOtp/);
   assert.match(actions, /shouldCreateUser: true/);
   assert.match(actions, /verifyOtp/);
-  assert.match(form, /Six-digit email code/);
+  assert.match(form, /Eight-digit email code/);
   assert.match(page, /ParticipantVerificationForm/);
   assert.match(config, /\[functions\.public-election-details\]\nverify_jwt = false/);
   assert.match(config, /\[functions\.public-participant-session\]\nverify_jwt = true/);
