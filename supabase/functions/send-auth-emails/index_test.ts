@@ -22,11 +22,13 @@ Deno.test("public-vote OTP accepts the configured eight-digit numeric token", ()
 
 Deno.test("confirmation URL uses the Supabase verification route and callback", () => {
   const result = new URL(buildConfirmationUrl(
+    "https://yhdosrhtzcsfqfuuqhsk.supabase.co",
     "https://mandate.example",
     "token-hash",
     "recovery",
     "https://mandate.example/auth/callback?next=%2Freset-password",
   ));
+  assert(result.origin === "https://yhdosrhtzcsfqfuuqhsk.supabase.co");
   assert(result.pathname === "/auth/v1/verify");
   assert(result.searchParams.get("token") === "token-hash");
   assert(result.searchParams.get("type") === "recovery");
@@ -36,11 +38,24 @@ Deno.test("confirmation URL uses the Supabase verification route and callback", 
 Deno.test("confirmation URL rejects insecure production site URLs", () => {
   let rejected = false;
   try {
-    buildConfirmationUrl("http://mandate.example", "hash", "signup");
+    buildConfirmationUrl("http://supabase.example", "https://mandate.example", "hash", "signup");
   } catch {
     rejected = true;
   }
   assert(rejected);
+});
+
+Deno.test("confirmation links use the Supabase API host, not the application site URL", () => {
+  const result = new URL(buildConfirmationUrl(
+    "https://project-ref.supabase.co",
+    "https://mandate.example",
+    "hash",
+    "signup",
+    "https://mandate.example/auth/callback?next=%2Fdashboard",
+  ));
+  assert(result.hostname === "project-ref.supabase.co");
+  assert(result.hostname !== "mandate.example");
+  assert(result.searchParams.get("redirect_to") === "https://mandate.example/auth/callback?next=%2Fdashboard");
 });
 
 Deno.test("HTML values are encoded before template interpolation", () => {
