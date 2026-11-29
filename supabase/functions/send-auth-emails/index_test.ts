@@ -62,7 +62,6 @@ Deno.test("confirmation links use the Supabase API host, not the application sit
     "https://mandate.example/auth/callback?next=%2Fdashboard",
   ));
   assert(result.hostname === "project-ref.supabase.co");
-  assert(result.hostname !== "mandate.example");
   assert(result.searchParams.get("redirect_to") === "https://mandate.example/auth/callback?next=%2Fdashboard");
 });
 
