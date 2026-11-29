@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from "../../../lib/supabase/server";
 import { CreateElectionForm } from "./create-election-form";
 import { OrganizationMembersPanel } from "./members-panel";
 import { WorkspaceShell } from "../../components/workspace-shell";
+import { AppIcon } from "../../components/ui-icon";
 import { formatDateTime, formatStatusLabel, formatVotingMode } from "../../../lib/ui/presentation";
 
 export default async function OrganizationPage({ params, searchParams }: {
@@ -68,7 +69,7 @@ export default async function OrganizationPage({ params, searchParams }: {
   const elections = electionRows ?? [];
 
   return (
-    <WorkspaceShell section="Organization workspace" context={organization.name} items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Organization", href: `/organizations/${organizationId}` }, { label: "Elections", href: `/organizations/${organizationId}#elections` }, ...(canManageFinance ? [{ label: "Finance", href: `/organizations/${organizationId}/finance` }] : []), ...(canManageMembers ? [{ label: "Members", href: `/organizations/${organizationId}#members` }] : [])]} activeHref={`/organizations/${organizationId}`} actions={<form action={signOutAction}><button className="quiet-button">Sign out</button></form>}>
+    <WorkspaceShell section="Organization workspace" context={organization.name} items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Organization", href: `/organizations/${organizationId}` }, { label: "Elections", href: `/organizations/${organizationId}#elections` }, ...(canManageFinance ? [{ label: "Finance", href: `/organizations/${organizationId}/finance` }] : []), ...(canManageMembers ? [{ label: "Members", href: `/organizations/${organizationId}#members` }] : [])]} activeHref={`/organizations/${organizationId}`} actions={<form action={signOutAction}><button className="quiet-button"><AppIcon name="logout" size={15} /> Sign out</button></form>}>
     <main className="dashboard-shell">
       <section className="dashboard-intro">
         <p className="kicker">ORGANIZATION WORKSPACE</p>
