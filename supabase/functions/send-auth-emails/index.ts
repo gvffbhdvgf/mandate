@@ -253,16 +253,16 @@ Deno.serve(async (request: Request) => {
     return json(400, { error: "INVALID_EMAIL_HOOK_PAYLOAD" });
   }
 
-  const senderkit = new SenderKit({ apiKey });
+  // Supabase Auth expects the Send Email Hook to respond within five seconds.
+  // Disable SDK retries and bound each provider request to leave response headroom.
+  const senderkit = new SenderKit({ apiKey, timeout: 3500, maxRetries: 0 });
   try {
-    for (const delivery of deliveries) {
-      await senderkit.send({
-        template: delivery.template,
-        to: delivery.to,
-        vars: delivery.vars,
-        idempotencyKey: delivery.idempotencyKey,
-      });
-    }
+    await Promise.all(deliveries.map((delivery) => senderkit.send({
+      template: delivery.template,
+      to: delivery.to,
+      vars: delivery.vars,
+      idempotencyKey: delivery.idempotencyKey,
+    })));
     return json(200, {});
   } catch (error) {
     // Never log recipients, OTPs, token hashes, confirmation links, or provider responses.
