@@ -585,7 +585,7 @@ test("public vote credits reserve quantities, fulfill only verified payments and
   assert.match(verify, /VERIFIED_PARTICIPANT_REQUIRED/);
   assert.match(actions, /public-vote-credit-intent/);
   assert.match(actions, /paystack-initialize/);
-  assert.match(form, /Pay KSh \{totalMinor\.toLocaleString/);
+  assert.match(form, /Pay KSh \{\(totalMinor \/ 100\)\.toLocaleString/);
   assert.match(form, /Share your details \(optional\)/);
   assert.match(form, /disabled=\{checkoutPending\}/);
   assert.doesNotMatch(form, /disabled=\{checkoutPending \|\| !email\.trim\(\)\}/);

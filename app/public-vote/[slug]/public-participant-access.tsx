@@ -248,7 +248,7 @@ export function PublicParticipantAccess({ slug }: { slug: string }) {
                   <button className="primary-button" disabled={checkoutPending}>
                     {checkoutPending
                       ? <><AppIcon name="loader" size={16} className="icon-spin" /> Preparing secure checkout…</>
-                      : <><AppIcon name="credit-card" size={16} /> Pay KSh {totalMinor.toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} with Paystack</>}
+                      : <><AppIcon name="credit-card" size={16} /> Pay KSh {(totalMinor / 100).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} with Paystack</>}
                   </button>
                 )}
               </form>
