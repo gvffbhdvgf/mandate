@@ -2,80 +2,85 @@
 
 **Organizational elections, made clear.**
 
-Mandate is an organizational election management platform for associations, churches, cooperatives, schools, professional bodies, and other member-based organizations.
+Mandate is an organizational election management platform for associations, churches, cooperatives, schools, professional bodies and other member-based organizations.
+
+Production: [mandate.markmachukhu97.workers.dev](https://mandate.markmachukhu97.workers.dev)
 
 ## Product scope
 
-- Organization workspaces, role-scoped membership and invitations.
-- Resumable six-step election setup with explicit authority confirmation.
+- Organization workspaces with role-scoped membership and invitations.
+- Resumable election setup with authority confirmation and auditable lifecycle transitions.
 - Voter-register import, validation, private staging and explicit commit.
-- Token-based voter access and secret ballot submission with voter identity separated from ballot choices.
-- Audited election opening, pause, resume, close, tally reconciliation and results publication.
-- Redacted election activity timelines and CSV/PDF exports of published aggregate results.
-- Organization-controlled election opening for all supported election types, including public paid elections; platform approval is not part of the election lifecycle.
-- Server-side Paystack initialization, verification and signed webhook processing; new public vote-credit purchases remain subject to the separate payment-purpose switch and provider-mode safeguards.
+- Registered-voter access and secret-ballot submission, with voter identity separated from ballot choices.
+- Public paid-voting flows with participant sessions, Paystack checkout and vote-credit accounting.
+- Audited pause, resume, close, tally reconciliation and aggregate-results publication.
+- Redacted election activity timelines and authorized CSV/PDF exports.
+- Organization-controlled election setup and operation; routine elections do not require per-election platform-operator approval.
+- Finance read models, ledger-backed organization payout requests and Paystack disbursement integration. Organization-revenue allocation remains a separate product dependency; an accounting balance is not a stored-value wallet.
 
 ## Production architecture
 
-- **Application:** Next.js App Router surface through vinext on Vite.
-- **Hosting:** Cloudflare Workers.
-- **Runtime services:** Workers Cache and the existing Workers KV namespace.
-- **Backend:** Supabase PostgreSQL and Supabase Auth.
-- **Payments:** Paystack Edge Functions, guarded to test mode only.
-- **Email:** Supabase Auth confirmation plus Resend for organization invitations when a verified sender is configured.
+- **Application:** Next.js App Router application delivered through vinext/Vite.
+- **Hosting and edge runtime:** Cloudflare Workers.
+- **Runtime services:** Cloudflare Workers Cache and the existing Workers KV namespace.
+- **Database and current application identity:** Supabase PostgreSQL and Supabase Auth.
+- **Communications:** SenderKit for transactional email and web push, with Firebase-backed push delivery.
+- **Payments:** Paystack through Supabase Edge Functions for initialization, verification, signed webhooks, settlement reconciliation and disbursement workflows.
+
+The repository's deployed application still uses Supabase Auth. Appwrite is a separately selected authentication direction, not a claim about the current production runtime. Do not reintroduce Resend instructions as the current communications setup.
 
 The runtime does not bind Cloudflare Images; the application does not currently use image optimization.
 
 ## Current delivery state
 
-Updated 2026-11-27. The consolidated M0–M4 application, organization access, election setup/lifecycle and audited aggregate result exports are implemented on PR [#10](https://github.com/gvffbhdvgf/mandate/pull/10). GitHub’s application, database migration/invariant/concurrency, and Edge Function checks passed for the latest recorded PR revision.
+Updated 2026-12-03.
 
-The hosted Supabase project has migrations through `0033_election_setup_confirmation_index`. Membership SECURITY DEFINER implementations are isolated in the private schema behind authenticated SECURITY INVOKER wrappers. CSV/PDF exports are limited to authorized election operators, require published results, escape spreadsheet formulas and record an audit event. Supabase security advisors report no WARN findings; INFO findings describe intentional RLS default-deny tables. Unused-index notices are expected before the application has production workload.
+- The application is deployed on the production Cloudflare Worker at the URL above.
+- Current `main` commit: `f87becd536181131d2ffdacb4043faad55fc1fc0` — canonical election snapshot hashing fix.
+- The latest recorded Mandate CI, Paystack Edge integration and production deployment workflows for that commit completed successfully.
+- The snapshot-hash fix normalizes owner-confirmation metadata out of the tally hash while preserving election rules and candidate snapshots. A regression smoke test is included at `supabase/tests/election_snapshot_hash_smoke.sql`.
+- A read-only production assurance pass verified the current election snapshot hashes and ballot/submission-control consistency. Those checks did not create tally results or change production election data.
+- Production route smoke checks cover `/`, `/login` and `/signup`. They do not prove the full authenticated election lifecycle or live payment journey.
+- The full lifecycle and concurrency acceptance suite requires a disposable database. Do not run it against production. A paid hosted Supabase development branch was declined; use a free isolated local/CI database instead.
 
-The hosted Edge Functions include the Paystack initialize/verify/webhook functions with explicit test-only gates, voter invitation delivery and organization invitation delivery. Invitation delivery fails closed until its sender configuration is present.
+For detailed operational state, open [the pilot readiness and operations runbook](docs/operations/pilot-readiness.md). Treat its dated entries as historical unless their verification date matches the current state.
 
-## Production status and release gates
-
-There is no Cloudflare Worker or Pages production deployment yet. The intended Worker origin is:
-
-`https://mandate.markmachukhu97.workers.dev`
-
-The main-only deployment workflow is configured in GitHub. Keep PR #10 open until all of these gates are satisfied:
-
-1. Set the Supabase Auth Site URL to the production origin and allow the production auth callback URL generated by signup. Confirm email confirmation stays enabled, then test signup, email confirmation, login and password reset against production.
-2. Configure a verified Resend sender domain and the required Edge Function secrets/site URL. Verify delivery with an explicitly authorized test recipient before sending real invitations.
-3. Merge the reviewed release PR to `main`, observe the production workflow, and verify the deployed homepage, sign-in, sign-up and authenticated election flows.
-4. Complete M7 pilot readiness: independent security review/penetration testing, workload and concurrency capacity evidence, backup restore exercise, accessibility review, onboarding/support ownership, and a signed release/rollback checklist.
-
-Paid public voting, payment settlement and wallet payouts remain disabled pending separate legal, provider, custody and operational approvals. Paystack live keys and live transactions must not be enabled as part of this release. Rotate the previously exposed Paystack test secret before further provider testing. No live voter invitation, ballot or election has been represented as verified by this status.
-
-## Cloud rollout and rollback
-
-Follow [the pilot readiness and operations runbook](docs/operations/pilot-readiness.md). The runbook records the release order, smoke checks, incident response, rollback steps and pilot gates. Database migrations are forward-only in production: use a reviewed corrective migration rather than attempting to reverse an applied migration.
-
-## Local development
+## Validation
 
 Requirements: Node.js 22.12+.
+
+Install and run the application locally:
 
 ```bash
 npm ci
 npm run dev:vinext
 ```
 
-Validation:
+Application checks:
 
 ```bash
 npm run check
 npm run build:vinext
+```
+
+Database acceptance and concurrency tests:
+
+```bash
+# Run only against a disposable local Supabase/PostgreSQL database.
+# Never point SUPABASE_DB_URL at the production project.
 npm run test:concurrency
 ```
 
-## Security principles
+The GitHub Actions workflow `.github/workflows/database-acceptance.yml` provisions a disposable local Supabase stack, applies repository migrations, runs rollback-only SQL acceptance tests and runs the independent-session concurrency suite. It is triggered by relevant pull requests or manually; a successful application CI run alone is not evidence that this database suite ran.
+
+## Security and election-integrity principles
 
 - Keep RLS enabled and enforce tenant isolation and role-based authorization server-side.
 - Keep voter identity and register data separate from ballot choices.
-- Publish only aggregate results and protect unpublished tallies.
+- Publish aggregate results only after tally reconciliation and authorized publication.
 - Keep secrets out of source control and browser bundles.
-- Do not describe online elections as tamper-proof, coercion-proof, or equivalent to supervised secret paper ballots.
+- Reconcile payment state against verified provider evidence; never grant credits or mark a transfer paid based only on a browser redirect.
+- Keep live payment and disbursement operations behind their independent provider, policy, authorization and reconciliation controls.
+- Do not describe online elections as tamper-proof, coercion-proof or equivalent to supervised secret paper ballots.
 
 Implementation specifications, decisions, risks and delivery state are maintained in the [Mandate Notion workspace](https://app.notion.com/p/424d7d0ea58d8102a07cc5096b44b0cf). The MagicPath prototype is a visual reference only; its demo data and client-side voting logic are not production election processing.
