@@ -45,14 +45,27 @@ Deno.serve(async (request: Request) => {
     let customerLastName = "";
     let customerPhone = "";
 
+    let anonymousCheckout = false;
     if (intent.purpose === "public_vote_credits") {
-      customerEmail = (typeof body.email === "string" ? body.email : user.email ?? "").trim().toLowerCase();
+      const suppliedEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+      anonymousCheckout = suppliedEmail.length === 0;
+      let siteHost = "mandate.markmachukhu97.workers.dev";
+      const configuredSiteUrl = Deno.env.get("MANDATE_SITE_URL")?.trim() ?? "";
+      if (configuredSiteUrl) {
+        try {
+          const configuredUrl = new URL(configuredSiteUrl);
+          if (configuredUrl.protocol === "https:" && configuredUrl.hostname.includes(".")) siteHost = configuredUrl.hostname;
+        } catch {
+          // Keep the fixed production host as a safe, valid fallback.
+        }
+      }
+      customerEmail = suppliedEmail || `anonymous+${intent.id}@${siteHost}`;
       customerFirstName = typeof body.firstName === "string" ? body.firstName.trim().slice(0, 80) : "";
       customerLastName = typeof body.lastName === "string" ? body.lastName.trim().slice(0, 80) : "";
       customerPhone = typeof body.phone === "string" ? body.phone.trim().slice(0, 24) : "";
       if (customerEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)
         || (customerPhone && !/^[+0-9 ()-]{7,24}$/.test(customerPhone))) {
-        return json(400, { error: "PAYSTACK_CUSTOMER_EMAIL_REQUIRED" }, cors);
+        return json(400, { error: "PAYSTACK_CUSTOMER_EMAIL_INVALID" }, cors);
       }
       const { data: releaseFlags, error: releaseFlagsError } = await admin
         .from("platform_payment_feature_flags")
@@ -101,7 +114,7 @@ Deno.serve(async (request: Request) => {
       return json(409, { error: "PAYMENT_INITIALIZATION_OUTCOME_UNKNOWN", message: "This reference may already have been submitted to Paystack. Reconcile it before retrying." }, cors);
     }
     if (intent.status !== "initialized") return json(409, { error: "PAYMENT_INTENT_NOT_INITIALIZABLE" }, cors);
-    const callbackUrl = paymentCallbackUrl();
+    const callbackUrl = intent.purpose === "public_vote_credits" ? undefined : paymentCallbackUrl();
 
     // The unique payment_intent_id is the database-level serialization point.
     // If another request already claimed this intent, reuse a completed checkout
@@ -145,13 +158,14 @@ Deno.serve(async (request: Request) => {
         method: "POST",
         body: JSON.stringify({
           email: customerEmail,
+          ...(anonymousCheckout ? { label: "Anonymous voter" } : {}),
           ...(customerFirstName ? { first_name: customerFirstName } : {}),
           ...(customerLastName ? { last_name: customerLastName } : {}),
           ...(customerPhone ? { phone: customerPhone } : {}),
           amount: String(intent.amount_minor),
           currency: intent.currency,
           reference: intent.provider_reference,
-          ...((intent.purpose !== "public_vote_credits" || !body.email) && callbackUrl ? { callback_url: callbackUrl } : {}),
+          ...(intent.purpose !== "public_vote_credits" && callbackUrl ? { callback_url: callbackUrl } : {}),
           metadata: {
             payment_intent_id: intent.id,
             organization_id: intent.organization_id,

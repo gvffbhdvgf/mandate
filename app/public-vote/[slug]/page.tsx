@@ -22,13 +22,14 @@ export default async function PublicVotePage({ params }: { params: Promise<{ slu
       {election ? (
         <>
           <section className="public-election-intro">
-            <p className="kicker">OPEN PARTICIPATION · SECURE BALLOT</p>
+            <p className="kicker">OPEN PARTICIPATION · BALLOT CHOICES KEPT SEPARATE</p>
             <h1>{election.title}</h1>
             {election.description && <p className="public-election-description">{election.description}</p>}
             <div className="public-election-facts">
-              <div>
+              <div className="public-election-price-fact">
                 <span>Price per vote</span>
                 <strong>KSh {(election.pricePerCreditMinor / 100).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+                <small>One credit = one vote unit</small>
               </div>
               <div>
                 <span>Credit limit</span>

@@ -1214,3 +1214,69 @@ button[aria-busy="true"], [aria-busy="true"] button { cursor: progress; }
   .public-vote-balance { align-items: flex-start; flex-direction: column; }
   .public-election-unavailable { margin: 42px auto; padding: 24px; }
 }
+
+
+/* Clearer task hierarchy for election setup and the public paid-voting journey. */
+.wizard-progress {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.wizard-progress span {
+  height: 5px;
+  border-radius: 999px;
+  background: #E3E8E1;
+}
+.wizard-progress span.is-complete { background: var(--jade); }
+
+.public-election-facts {
+  grid-template-columns: 1.25fr 1fr 1fr;
+}
+.public-election-facts > .public-election-price-fact {
+  gap: 5px;
+  background: var(--forest);
+}
+.public-election-price-fact span,
+.public-election-price-fact strong,
+.public-election-price-fact small {
+  color: #fff;
+}
+.public-election-price-fact strong {
+  font-size: clamp(22px, 3vw, 27px);
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+}
+.public-election-price-fact small {
+  font-size: 11px;
+  opacity: .82;
+}
+.public-vote-checkout {
+  display: grid;
+  gap: 22px;
+}
+.public-vote-checkout .form-stack {
+  gap: 17px;
+}
+.public-vote-details-intro {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.public-vote-details small {
+  display: block;
+  margin-top: 2px;
+}
+.public-vote-checkout .primary-button {
+  min-height: 50px;
+  font-size: 14px;
+}
+.public-vote-privacy-note {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 680px) {
+  .public-election-facts { grid-template-columns: 1fr; }
+  .public-election-facts > .public-election-price-fact { min-height: 94px; }
+}

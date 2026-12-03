@@ -97,19 +97,19 @@ export async function initializePublicVoteCreditCheckout(
   slug: string,
   quantity: number,
   idempotencyKey: string,
-  customer: { email: string; firstName?: string; lastName?: string; phone?: string },
+  customer: { email?: string; firstName?: string; lastName?: string; phone?: string },
 ) {
-  const email = customer.email.trim().toLowerCase();
+  const email = customer.email?.trim().toLowerCase() ?? "";
   const firstName = customer.firstName?.trim() ?? "";
   const lastName = customer.lastName?.trim() ?? "";
   const phone = customer.phone?.trim() ?? "";
   if (!validSlug(slug)
     || !Number.isSafeInteger(quantity) || quantity < 1
     || !/^[A-Za-z0-9._:-]{16,200}$/.test(idempotencyKey)
-    || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    || (email.length > 0 && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))
     || firstName.length > 80 || lastName.length > 80
     || phone.length > 24 || (phone && !/^[+0-9 ()-]{7,24}$/.test(phone))) {
-    return { error: "Enter a valid payment email and review the voting-credit quantity." };
+    return { error: "Review the optional contact details and voting-credit quantity." };
   }
 
   try {
@@ -129,7 +129,7 @@ export async function initializePublicVoteCreditCheckout(
     const { data: checkout, error: checkoutError } = await supabase.functions.invoke("paystack-initialize", {
       body: {
         paymentIntentId: intent.paymentIntentId,
-        email,
+        ...(email ? { email } : {}),
         firstName: firstName || undefined,
         lastName: lastName || undefined,
         phone: phone || undefined,

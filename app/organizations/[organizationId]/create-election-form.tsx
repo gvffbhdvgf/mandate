@@ -48,7 +48,19 @@ function parseKesPriceToMinor(value: string): number | null {
 
 function kesMinorToInput(value: string): string {
   const minor = Number(value);
-  return Number.isSafeInteger(minor) && minor > 0 ? (minor / 100).toFixed(2) : "";
+  if (!Number.isSafeInteger(minor) || minor <= 0) return "";
+  const whole = Math.floor(minor / 100);
+  const fraction = minor % 100;
+  if (fraction === 0) return String(whole);
+  return `${whole}.${String(fraction).padStart(2, "0").replace(/0$/, "")}`;
+}
+
+function normalizeKesPriceInput(value: string): string {
+  const cleaned = value.replace(/[^0-9.]/g, "");
+  const [whole = "", ...fractions] = cleaned.split(".");
+  const normalizedWhole = whole.slice(0, 9);
+  if (!fractions.length) return normalizedWhole;
+  return `${normalizedWhole || "0"}.${fractions.join("").slice(0, 2)}`;
 }
 
 function localDateTimeValue(iso: string, timezone: string): string {
@@ -235,6 +247,11 @@ export function CreateElectionForm({
       )}
 
       <div className="wizard-step-heading">
+        <div className="wizard-progress" role="img" aria-label={`Step ${step} of 6`}>
+          {Array.from({ length: 6 }, (_, index) => (
+            <span key={index} className={index + 1 <= step ? "is-complete" : ""} />
+          ))}
+        </div>
         <p className="kicker">ELECTION SETUP · STEP {step} OF 6</p>
         <h2>{["Election identity","Choose how people vote","Participation and pricing","Contests and options","Schedule and results","Review your election"][step - 1]}</h2>
         <p>{["Give the election a clear name and purpose.","Choose the voting experience that fits this election.","Set the public link, price and participation limit.","Add each contest and the available choices.","Choose when voting opens and closes.","Check the details before creating the election."][step - 1]}</p>
@@ -280,15 +297,15 @@ export function CreateElectionForm({
               <span className="price-input-wrap">
                 <span aria-hidden="true">KSh</span>
                 <input type="text" inputMode="decimal" autoComplete="off"
-                  value={priceInput} placeholder="e.g. 20.00" maxLength={12}
+                  value={priceInput} placeholder="e.g. 20 or 20.50" maxLength={12}
                   onChange={(event) => {
-                    const next = event.target.value.replace(/[^0-9.]/g, "");
+                    const next = normalizeKesPriceInput(event.target.value);
                     setPriceInput(next);
                     const minor = parseKesPriceToMinor(next);
                     updateElection("price_per_credit_minor", minor ? String(minor) : "");
                   }} required />
               </span>
-              <small>Enter the amount naturally. Up to two decimal places; no automatic cursor formatting.</small>
+              <small>Type the amount naturally. Whole amounts stay whole; add cents only when needed.</small>
             </label>
             <label>Maximum credits per voting session
               <input type="number" min={1} step={1} value={election.max_credits_per_participant}
@@ -299,7 +316,7 @@ export function CreateElectionForm({
               <strong>{parseKesPriceToMinor(priceInput) ? "KSh " + (parseKesPriceToMinor(priceInput)! / 100).toFixed(2) : "Enter a price"}</strong>
               <small>One credit gives one vote unit. The total is calculated and verified on the server before checkout.</small>
             </div>
-            <p className="form-hint">No email OTP or phone verification is required. Voters may leave their name and phone blank. Paystack requires an email address to process a payment; it is not verified by Mandate and is not linked to the ballot.</p>
+            <p className="form-hint">Name, email and phone are optional. Voters can leave every field blank and vote anonymously. Paystack requires an email field for checkout, so Mandate generates a unique transaction-only address when none is supplied. No contact details are verified or attached to ballot choices.</p>
           </div>
         ) : (
           <>
@@ -421,7 +438,8 @@ export function CreateElectionForm({
               <p>Maximum credits per voting session: {election.max_credits_per_participant || "not set"}</p>
               <p>Voter account or email OTP: not required</p>
               <p>Ballot identity: anonymous by default</p>
-              <p>Paystack checkout email: required by the payment provider, not verified by Mandate</p>
+              <p>Contact details: optional. Leave them blank to vote anonymously; no email or phone verification.</p>
+              <p>Paystack checkout: opens in a popup. If no email is supplied, Mandate creates a unique transaction-only address.</p>
               <p>Platform approval: not required. Your organization confirms and opens this election.</p>
             </div>
           )}

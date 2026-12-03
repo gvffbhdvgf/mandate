@@ -110,8 +110,8 @@ export function PublicParticipantAccess({ slug }: { slug: string }) {
     event.preventDefault();
     setError("");
     setMessage("");
-    if (!participant || !email.trim()) {
-      setError("Enter an email address for Paystack checkout. No email verification is required.");
+    if (!participant) {
+      setError("Your voting session is not ready. Reload the page and try again.");
       return;
     }
     setCheckoutPending(true);
@@ -178,7 +178,7 @@ export function PublicParticipantAccess({ slug }: { slug: string }) {
           <div className="public-vote-checkout-heading">
             <p className="kicker">{showBallot ? "ADD VOTING CREDITS" : "START VOTING"}</p>
             <h2>{showBallot ? "Add more votes" : "Get your voting credits"}</h2>
-            <p>Choose how many vote credits you want, then complete payment in the secure Paystack popup.</p>
+            <p>Choose how many votes you want. Pay securely in the Paystack popup, then cast your ballot here.</p>
           </div>
 
           {!participant.checkoutEnabled ? (
@@ -213,28 +213,27 @@ export function PublicParticipantAccess({ slug }: { slug: string }) {
                 </div>
 
                 <details className="public-vote-details">
-                  <summary>Optional details (your ballot stays anonymous)</summary>
+                  <summary>Share your details (optional) · Vote anonymously by default</summary>
+                  <p className="public-vote-details-intro">You can leave everything blank. No sign-up, email verification or phone verification is required.</p>
                   <label>Name (optional)
                     <input value={name} onChange={(event) => setName(event.target.value)} maxLength={160} autoComplete="name" disabled={Boolean(checkout)} placeholder="Your name" />
+                  </label>
+                  <label>Email (optional, for your payment receipt)
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      maxLength={254}
+                      autoComplete="email"
+                      placeholder="you@example.com"
+                      disabled={Boolean(checkout)}
+                    />
                   </label>
                   <label>Phone (optional)
                     <input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={24} autoComplete="tel" disabled={Boolean(checkout)} placeholder="+254…" />
                   </label>
+                  <small>Details you provide are sent to Paystack with the payment only. They are not attached to your ballot or vote choice.</small>
                 </details>
-
-                <label>Email for Paystack checkout
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    maxLength={254}
-                    autoComplete="email"
-                    placeholder="you@example.com"
-                    disabled={Boolean(checkout)}
-                    required
-                  />
-                  <small>Paystack requires an email to process a payment. Mandate does not verify it, store it as your voter identity or attach it to your ballot.</small>
-                </label>
 
                 {checkout ? (
                   <div className="form-stack">
@@ -246,14 +245,14 @@ export function PublicParticipantAccess({ slug }: { slug: string }) {
                     </button>
                   </div>
                 ) : (
-                  <button className="primary-button" disabled={checkoutPending || !email.trim()}>
+                  <button className="primary-button" disabled={checkoutPending}>
                     {checkoutPending
                       ? <><AppIcon name="loader" size={16} className="icon-spin" /> Preparing secure checkout…</>
-                      : <><AppIcon name="credit-card" size={16} /> Continue to secure payment</>}
+                      : <><AppIcon name="credit-card" size={16} /> Pay KSh {totalMinor.toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} with Paystack</>}
                   </button>
                 )}
               </form>
-              <p className="public-vote-privacy-note">No sign-up, password, email OTP or phone verification. You can leave your name and phone blank. Paystack receives the checkout email for payment processing; your ballot remains separate and anonymous.</p>
+              <p className="public-vote-privacy-note">Vote anonymously or share optional details. Paystack requires an email field for every transaction; if you leave it blank, Mandate supplies a unique transaction-only address. No email or phone is verified, and no receipt email can reach you unless you provide your own address. Payment records and ballot choices remain separate.</p>
             </>
           )}
         </section>

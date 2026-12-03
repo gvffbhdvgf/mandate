@@ -514,6 +514,10 @@ test("public participants can vote through anonymous sessions without email veri
   assert.match(access, /Paystack/);
   assert.match(access, /resumeTransaction/);
   assert.match(access, /Paystack requires an email/);
+  assert.match(access, /Email \(optional, for your payment receipt\)/);
+  assert.match(access, /Vote anonymously by default/);
+  assert.match(access, /No sign-up, email verification or phone verification is required/);
+  assert.match(access, /Details you provide are sent to Paystack with the payment only/);
   assert.match(access, /anonymous/);
   assert.match(page, /PublicParticipantAccess/);
   assert.doesNotMatch(page, /ParticipantVerificationForm|verify your email/);
@@ -532,7 +536,12 @@ test("public credit checkout opens the Paystack popup and keeps email outside th
   assert.match(access, /onSuccess/);
   assert.match(access, /verifyPublicVoteCreditPayment/);
   assert.match(actions, /accessCode: checkout\.accessCode/);
+  assert.match(actions, /customer: \{ email\?: string/);
   assert.match(initialize, /body\.email/);
+  assert.doesNotMatch(initialize, /PAYSTACK_CUSTOMER_EMAIL_REQUIRED/);
+  assert.match(initialize, /anonymous\+\$\{intent\.id\}@\$\{siteHost\}/);
+  assert.match(initialize, /label: "Anonymous voter"/);
+  assert.match(initialize, /intent\.purpose !== "public_vote_credits" && callbackUrl/);
   assert.match(initialize, /accessCode: result\.data\.access_code/);
   assert.doesNotMatch(initialize, /metadata: \{[\s\S]*?email/);
   assert.doesNotMatch(verify, /email_confirmed_at/);
@@ -544,6 +553,9 @@ test("KES price entry preserves raw typing and stores integer minor units", asyn
   assert.match(form, /value=\{priceInput\}/);
   assert.match(form, /parseKesPriceToMinor/);
   assert.match(form, /price_per_credit_minor: priceMinor \? String\(priceMinor\)/);
+  assert.match(form, /if \(fraction === 0\) return String\(whole\)/);
+  assert.match(form, /replace\(\/0\$\/, ""\)/);
+  assert.match(form, /normalizeKesPriceInput/);
   assert.ok(!form.includes("value={election.price_per_credit_minor ?"));
 });
 
@@ -573,7 +585,11 @@ test("public vote credits reserve quantities, fulfill only verified payments and
   assert.match(verify, /VERIFIED_PARTICIPANT_REQUIRED/);
   assert.match(actions, /public-vote-credit-intent/);
   assert.match(actions, /paystack-initialize/);
-  assert.match(form, /Continue to secure payment/);
+  assert.match(form, /Pay KSh \{totalMinor\.toLocaleString/);
+  assert.match(form, /Share your details \(optional\)/);
+  assert.match(form, /disabled=\{checkoutPending\}/);
+  assert.doesNotMatch(form, /disabled=\{checkoutPending \|\| !email\.trim\(\)\}/);
+  assert.doesNotMatch(form, /Enter an email address for Paystack checkout/);
   assert.match(smoke, /ACTIVE_CREDIT_RESERVATIONS_MUST_ENFORCE_PARTICIPANT_CAP/);
   assert.match(smoke, /PUBLIC_PAID_BALLOT_RETRY_MUST_RETURN_SAME_RECEIPT/);
   assert.match(smoke, /PUBLIC_PAID_BALLOT_MUST_CONSUME_CREDITS_ONCE_AND_KEEP_BALLOT_ANONYMOUS/);
