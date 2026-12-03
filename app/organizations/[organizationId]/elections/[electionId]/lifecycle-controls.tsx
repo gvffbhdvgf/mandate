@@ -139,15 +139,15 @@ export function ElectionLifecycleControls({
           <p className="kicker">RECONCILIATION SUMMARY</p>
           {tallySummary ? (
             <div className="summary-grid">
-              <div><span>{votingMode === "public_paid" ? "Verified participants" : "Eligible voters"}</span><strong>{tallySummary.eligibleVoters ?? 0}</strong></div>
-              <div><span>{votingMode === "public_paid" ? "Participants who cast ballots" : "Participating voters"}</span><strong>{tallySummary.participatingVoters ?? 0}</strong></div>
+              <div><span>{votingMode === "public_paid" ? "Public voting sessions" : "Eligible voters"}</span><strong>{tallySummary.eligibleVoters ?? 0}</strong></div>
+              <div><span>{votingMode === "public_paid" ? "Sessions that cast ballots" : "Participating voters"}</span><strong>{tallySummary.participatingVoters ?? 0}</strong></div>
               <div><span>Accepted ballots</span><strong>{tallySummary.acceptedBallots ?? 0}</strong></div>
               <div><span>Invalidated ballots</span><strong>{tallySummary.invalidatedBallots ?? 0}</strong></div>
             </div>
           ) : tallyState.counts ? (
             <div className="summary-grid">
-              <div><span>{votingMode === "public_paid" ? "Verified participants" : "Eligible voters"}</span><strong>{tallyState.counts.eligibleVoters}</strong></div>
-              <div><span>{votingMode === "public_paid" ? "Participants who cast ballots" : "Participating voters"}</span><strong>{tallyState.counts.participatingVoters}</strong></div>
+              <div><span>{votingMode === "public_paid" ? "Public voting sessions" : "Eligible voters"}</span><strong>{tallyState.counts.eligibleVoters}</strong></div>
+              <div><span>{votingMode === "public_paid" ? "Sessions that cast ballots" : "Participating voters"}</span><strong>{tallyState.counts.participatingVoters}</strong></div>
               <div><span>Accepted ballots</span><strong>{tallyState.counts.acceptedBallots}</strong></div>
               <div><span>Invalidated ballots</span><strong>{tallyState.counts.invalidatedBallots}</strong></div>
             </div>

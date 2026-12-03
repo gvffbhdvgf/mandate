@@ -163,12 +163,12 @@ export default async function ElectionPage({ params, searchParams }: {
       {election.voting_mode === "public_paid" && (
         <section className="panel">
           <p className="kicker">PUBLIC PARTICIPANT ACCESS</p>
-          <h2>Email-verified voting credits</h2>
-          <p className="muted">Participants verify an email address, purchase credits through Paystack, and cast ballots without their contact identity being written to ballot records.</p>
+          <h2>Public vote credits</h2>
+          <p className="muted">Anyone with the public link can start an anonymous voting session, purchase credits through the Paystack popup, and cast ballots. Contact details are optional except for the payment email Paystack requires; they are kept separate from ballot records.</p>
           <div className="summary-grid">
             <div><span>Public link</span><strong>{election.status === "open" || election.status === "paused" ? "Ready to share" : "Available after opening"}</strong></div>
             <div><span>Credit price</span><strong>{election.currency === "KES" && election.price_per_credit_minor ? `KSh ${(Number(election.price_per_credit_minor)/100).toFixed(2)}` : "Not configured"}</strong></div>
-            <div><span>Participant cap</span><strong>{election.max_credits_per_participant ?? "Not configured"}</strong></div>
+            <div><span>Credits per voting session</span><strong>{election.max_credits_per_participant ?? "Not configured"}</strong></div>
             <div><span>Organization confirmation</span><strong>{election.paid_voting_authorized_at ? "Confirmed" : "Pending"}</strong></div>
           </div>
         </section>

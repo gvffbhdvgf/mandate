@@ -16,7 +16,13 @@ Deno.serve(async (request: Request) => {
     }
 
     const { user, caller } = await authenticate(request);
-    const body = await request.json().catch(() => null) as { paymentIntentId?: string } | null;
+    const body = await request.json().catch(() => null) as {
+      paymentIntentId?: string;
+      email?: string;
+      firstName?: string;
+      lastName?: string;
+      phone?: string;
+    } | null;
     if (!body?.paymentIntentId || !/^[0-9a-f-]{36}$/i.test(body.paymentIntentId)) {
       return json(400, { error: "INVALID_PAYMENT_INTENT_ID" }, cors);
     }
@@ -34,7 +40,20 @@ Deno.serve(async (request: Request) => {
     if (!paymentPurposeEnabled(intent.purpose)) {
       return json(503, { error: "PAYMENT_PURPOSE_DISABLED" }, cors);
     }
+    let customerEmail = user.email ?? "";
+    let customerFirstName = "";
+    let customerLastName = "";
+    let customerPhone = "";
+
     if (intent.purpose === "public_vote_credits") {
+      customerEmail = (typeof body.email === "string" ? body.email : user.email ?? "").trim().toLowerCase();
+      customerFirstName = typeof body.firstName === "string" ? body.firstName.trim().slice(0, 80) : "";
+      customerLastName = typeof body.lastName === "string" ? body.lastName.trim().slice(0, 80) : "";
+      customerPhone = typeof body.phone === "string" ? body.phone.trim().slice(0, 24) : "";
+      if (customerEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)
+        || (customerPhone && !/^[+0-9 ()-]{7,24}$/.test(customerPhone))) {
+        return json(400, { error: "PAYSTACK_CUSTOMER_EMAIL_REQUIRED" }, cors);
+      }
       const { data: releaseFlags, error: releaseFlagsError } = await admin
         .from("platform_payment_feature_flags")
         .select("public_vote_credits_enabled")
@@ -53,14 +72,14 @@ Deno.serve(async (request: Request) => {
         .eq("election_id", intent.election_id)
         .maybeSingle();
       if (participantError || !participant || participant.auth_user_id !== user.id
-        || participant.verification_status !== "verified" || !user.email_confirmed_at) {
-        return json(403, { error: "VERIFIED_PARTICIPANT_REQUIRED" }, cors);
+        || participant.verification_status !== "verified") {
+        return json(403, { error: "PARTICIPANT_SESSION_REQUIRED" }, cors);
       }
     } else {
       if (!intent.organization_id) return json(409, { error: "PAYMENT_INTENT_REQUIRES_ORGANIZATION" }, cors);
       await assertOrganizationFinanceManager(caller, intent.organization_id, user.id);
     }
-    if (!user.email) return json(400, { error: "ACCOUNT_EMAIL_REQUIRED" }, cors);
+    if (!customerEmail) return json(400, { error: "ACCOUNT_EMAIL_REQUIRED" }, cors);
 
     // A completed attempt is reusable even though the payment intent has moved to
     // pending. In-flight/unknown attempts are never automatically retried.
@@ -125,11 +144,14 @@ Deno.serve(async (request: Request) => {
       result = await paystackRequest<PaystackInitializeResponse>("/transaction/initialize", {
         method: "POST",
         body: JSON.stringify({
-          email: user.email,
+          email: customerEmail,
+          ...(customerFirstName ? { first_name: customerFirstName } : {}),
+          ...(customerLastName ? { last_name: customerLastName } : {}),
+          ...(customerPhone ? { phone: customerPhone } : {}),
           amount: String(intent.amount_minor),
           currency: intent.currency,
           reference: intent.provider_reference,
-          ...(callbackUrl ? { callback_url: callbackUrl } : {}),
+          ...((intent.purpose !== "public_vote_credits" || !body.email) && callbackUrl ? { callback_url: callbackUrl } : {}),
           metadata: {
             payment_intent_id: intent.id,
             organization_id: intent.organization_id,

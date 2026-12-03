@@ -12,10 +12,6 @@ Deno.serve(async (request: Request) => {
 
   try {
     const { user } = await authenticate(request);
-    if (!user.email || !user.email_confirmed_at) {
-      return json(403, { error: "VERIFIED_EMAIL_REQUIRED" }, cors);
-    }
-
     let body: { slug?: string };
     try {
       body = await request.json();
@@ -38,7 +34,6 @@ Deno.serve(async (request: Request) => {
     if (electionError || !election) return json(404, { error: "PUBLIC_ELECTION_NOT_FOUND" }, cors);
     if (election.voting_mode !== "public_paid"
       || election.status !== "open"
-      || !election.contact_verification_required
       || !election.paid_voting_authorized_at
       || election.currency !== "KES"
       || !Number.isSafeInteger(Number(election.price_per_credit_minor))
@@ -53,8 +48,8 @@ Deno.serve(async (request: Request) => {
       return json(409, { error: "ELECTION_NOT_OPEN" }, cors);
     }
 
-    // Do not persist the email in participant, payment or ballot tables.
-    // The verified Auth UUID is the stable pseudonymous participant identity.
+    // Anonymous Supabase Auth UUID is the stable pseudonymous participant
+    // identity. No email or phone is required or persisted for voting.
     const contactHash = await sha256Hex(`mandate-public-participant:${user.id}`);
     const { data: existing, error: existingError } = await admin
       .from("public_participants")
@@ -136,6 +131,7 @@ Deno.serve(async (request: Request) => {
         currency: election.currency,
         pricePerCreditMinor: Number(election.price_per_credit_minor),
         maxCreditsPerParticipant: election.max_credits_per_participant,
+        contactVerificationRequired: election.contact_verification_required,
         endsAt: election.ends_at,
         timezone: election.timezone,
         creditsRemaining,

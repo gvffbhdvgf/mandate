@@ -73,7 +73,7 @@ export async function confirmElectionSetupAction(input: {
     p_election_id: parsed.data.electionId,
   });
   if (error?.message.includes("PUBLIC_PAID_ELECTION_CONFIGURATION_INVALID")) {
-    return { error: "Complete the public election currency, price, participant limit, contact verification and voting dates before confirming." };
+    return { error: "Complete the public election currency, price, participant limit and voting dates before confirming." };
   }
   if (error?.message.includes("JURISDICTION_NOT_RELEASED")) {
     return { error: "Public paid elections are currently supported for Kenya-based private organizational elections only." };

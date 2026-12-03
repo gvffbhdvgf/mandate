@@ -11,10 +11,6 @@ Deno.serve(async (request: Request) => {
     }
 
     const { user } = await authenticate(request);
-    if (!user.email || !user.email_confirmed_at) {
-      return json(403, { error: "VERIFIED_EMAIL_REQUIRED" }, cors);
-    }
-
     const idempotencyKey = request.headers.get("Idempotency-Key")?.trim() ?? "";
     if (!/^[A-Za-z0-9._:-]{16,200}$/.test(idempotencyKey)) {
       return json(400, { error: "IDEMPOTENCY_KEY_REQUIRED" }, cors);

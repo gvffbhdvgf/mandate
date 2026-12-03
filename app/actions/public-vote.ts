@@ -1,8 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
 import { createSupabaseServerClient } from "../../lib/supabase/server";
-import { validatePaystackAuthorizationUrl } from "../../lib/payments/paystack";
 
 export type PublicElectionDetails = {
   title: string;
@@ -15,11 +13,26 @@ export type PublicElectionDetails = {
   currency: string;
   pricePerCreditMinor: number;
   maxCreditsPerParticipant: number;
-  contactVerificationRequired: boolean;
 };
 
+export type PublicPaidBallotContext = {
+  election: { title: string; slug: string; endsAt: string; timezone: string };
+  creditsRemaining: number;
+  contests: Array<{
+    id: string;
+    title: string;
+    required: boolean;
+    ballotsCast: number;
+    options: Array<{ id: string; displayName: string }>;
+  }>;
+};
+
+function validSlug(slug: string) {
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 80;
+}
+
 export async function getPublicElectionDetails(slug: string): Promise<PublicElectionDetails | null> {
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) return null;
+  if (!validSlug(slug)) return null;
   try {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.functions.invoke("public-election-details", {
@@ -32,81 +45,71 @@ export async function getPublicElectionDetails(slug: string): Promise<PublicElec
   }
 }
 
-export async function requestPublicParticipantOtp(emailValue: string, slug: string) {
-  const email = emailValue.trim().toLowerCase();
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { error: "Enter a valid email address." };
-  }
-
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) {
-    return { error: "This election address is invalid. Reload the page and try again." };
-  }
+/**
+ * Creates a low-friction anonymous Supabase Auth session when the visitor has
+ * no existing session, then registers that session for this election.
+ * No email, phone, password or OTP is required for participant access.
+ */
+export async function startPublicParticipantSession(slug: string): Promise<{
+  election?: {
+    title: string;
+    currency: string;
+    pricePerCreditMinor: number;
+    maxCreditsPerParticipant: number;
+    endsAt: string;
+    timezone: string;
+    creditsRemaining: number;
+    checkoutEnabled: boolean;
+  };
+  ballotContext?: PublicPaidBallotContext | null;
+  error?: string;
+}> {
+  if (!validSlug(slug)) return { error: "This election link is invalid. Reload the page and try again." };
 
   try {
-    const requestHeaders = await headers();
-    const origin = requestHeaders.get("origin")
-      ?? (requestHeaders.get("host") ? `https://${requestHeaders.get("host")}` : "http://localhost:3001");
-    const callbackUrl = new URL("/auth/callback", origin);
-    callbackUrl.searchParams.set("next", `/public-vote/${slug}`);
-
     const supabase = await createSupabaseServerClient();
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: {
-        shouldCreateUser: true,
-        emailRedirectTo: callbackUrl.toString(),
-      },
-    });
-    if (error) {
-      // Avoid revealing whether the address already has an account.
-      return { error: "We could not send a code right now. Check the address and try again shortly." };
+    const { data: current, error: currentError } = await supabase.auth.getUser();
+    if (!current.user) {
+      const { data: anonymous, error: anonymousError } = await supabase.auth.signInAnonymously();
+      if (anonymousError || !anonymous.user || !anonymous.session) {
+        return { error: "Anonymous voting sessions are temporarily unavailable. Please try again shortly." };
+      }
     }
-    return { sent: true };
-  } catch {
-    return { error: "Email verification is temporarily unavailable. Please try again." };
-  }
-}
-
-export async function verifyPublicParticipantOtp(emailValue: string, tokenValue: string, slug: string) {
-  const email = emailValue.trim().toLowerCase();
-  const token = tokenValue.trim();
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-    || !/^\d{8}$/.test(token)
-    || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
-    || slug.length > 80) {
-    return { error: "Enter the email address and eight-digit code exactly as sent." };
-  }
-
-  try {
-    const supabase = await createSupabaseServerClient();
-    const { error: otpError } = await supabase.auth.verifyOtp({
-      email,
-      token,
-      type: "email",
-    });
-    if (otpError) return { error: "That code is invalid or expired. Request a new code and try again." };
 
     const { data, error } = await supabase.functions.invoke("public-participant-session", {
       body: { slug },
     });
-    if (error || data?.verified !== true) {
-      return { error: "Your email is verified, but this election is not currently accepting participant sessions." };
+    if (error || data?.verified !== true || !data?.election) {
+      return { error: "This election is not currently accepting public votes." };
     }
-    const { data: ballotContext } = await supabase.rpc("get_public_paid_ballot_context", {
+
+    const { data: ballotContext, error: ballotError } = await supabase.rpc("get_public_paid_ballot_context", {
       p_election_slug: slug,
     });
-    return { verified: true, election: data.election, ballotContext: ballotContext ?? null };
+    if (ballotError) return { election: data.election, ballotContext: null };
+    return { election: data.election, ballotContext: ballotContext as PublicPaidBallotContext };
   } catch {
-    return { error: "We could not complete verification. Please try again." };
+    return { error: "We could not start your voting session. Please reload and try again." };
   }
 }
 
-
-export async function initializePublicVoteCreditCheckout(slug: string, quantity: number, idempotencyKey: string) {
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80
+export async function initializePublicVoteCreditCheckout(
+  slug: string,
+  quantity: number,
+  idempotencyKey: string,
+  customer: { email: string; firstName?: string; lastName?: string; phone?: string },
+) {
+  const email = customer.email.trim().toLowerCase();
+  const firstName = customer.firstName?.trim() ?? "";
+  const lastName = customer.lastName?.trim() ?? "";
+  const phone = customer.phone?.trim() ?? "";
+  if (!validSlug(slug)
     || !Number.isSafeInteger(quantity) || quantity < 1
-    || !/^[A-Za-z0-9._:-]{16,200}$/.test(idempotencyKey)) {
-    return { error: "Review the quantity and try again." };
+    || !/^[A-Za-z0-9._:-]{16,200}$/.test(idempotencyKey)
+    || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    || firstName.length > 80 || lastName.length > 80
+    || phone.length > 24 || (phone && !/^[+0-9 ()-]{7,24}$/.test(phone))) {
+    return { error: "Enter a valid payment email and review the voting-credit quantity." };
   }
 
   try {
@@ -124,43 +127,59 @@ export async function initializePublicVoteCreditCheckout(slug: string, quantity:
     }
 
     const { data: checkout, error: checkoutError } = await supabase.functions.invoke("paystack-initialize", {
-      body: { paymentIntentId: intent.paymentIntentId },
+      body: {
+        paymentIntentId: intent.paymentIntentId,
+        email,
+        firstName: firstName || undefined,
+        lastName: lastName || undefined,
+        phone: phone || undefined,
+      },
     });
-    if (checkoutError || !checkout?.authorizationUrl) {
-      return { error: "Checkout could not be opened. Do not start another payment; retry this checkout or contact support." };
+    if (checkoutError || !checkout?.accessCode || !checkout?.reference) {
+      return { error: "Checkout could not be prepared. Your payment has not been confirmed; retry this same checkout before starting another." };
     }
-    const authorizationUrl = validatePaystackAuthorizationUrl(checkout.authorizationUrl);
-    if (!authorizationUrl) return { error: "Paystack returned an untrusted checkout address. No redirect was made." };
-    return { authorizationUrl };
+    return { accessCode: checkout.accessCode as string, reference: checkout.reference as string };
   } catch {
     return { error: "Checkout is temporarily unavailable. Please try again." };
   }
 }
 
-
-export async function getPublicParticipantSession(slug: string) {
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) return null;
+export async function verifyPublicVoteCreditPayment(reference: string, slug: string) {
+  if (!/^[A-Za-z0-9.=-]{8,100}$/.test(reference) || !validSlug(slug)) {
+    return { error: "The payment reference is invalid." };
+  }
   try {
     const supabase = await createSupabaseServerClient();
-    const { data, error } = await supabase.functions.invoke("public-participant-session", {
-      body: { slug },
+    const { data, error } = await supabase.functions.invoke("paystack-verify", {
+      body: { reference },
     });
-    if (error || data?.verified !== true) return null;
-    return data.election;
+    if (error || !data) {
+      return { error: "Payment is still being confirmed. Your credits will appear only after Paystack verifies the transaction." };
+    }
+    if (data.verified !== true || data.status !== "success") {
+      return { pending: true, message: "Payment is not confirmed yet. Please wait a moment and check again." };
+    }
+    const { data: context, error: contextError } = await supabase.rpc("get_public_paid_ballot_context", {
+      p_election_slug: slug,
+    });
+    if (contextError || !context) {
+      return { verified: true, error: "Payment confirmed. Reload this page to load your voting credits." };
+    }
+    return { verified: true, context: context as PublicPaidBallotContext };
   } catch {
-    return null;
+    return { error: "We could not verify payment yet. Your credits will appear only after Paystack confirms the transaction." };
   }
 }
 
-export async function getPublicPaidBallotContext(slug: string) {
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) return null;
+export async function getPublicPaidBallotContext(slug: string): Promise<PublicPaidBallotContext | null> {
+  if (!validSlug(slug)) return null;
   try {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.rpc("get_public_paid_ballot_context", {
       p_election_slug: slug,
     });
     if (error || !data) return null;
-    return data;
+    return data as PublicPaidBallotContext;
   } catch {
     return null;
   }
@@ -173,7 +192,7 @@ export async function castPublicPaidBallot(
   credits: number,
   idempotencyKey: string,
 ) {
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80
+  if (!validSlug(slug)
     || !/^[0-9a-f-]{36}$/i.test(contestId)
     || !/^[0-9a-f-]{36}$/i.test(optionId)
     || !Number.isSafeInteger(credits) || credits < 1

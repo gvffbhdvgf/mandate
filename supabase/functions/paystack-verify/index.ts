@@ -37,7 +37,7 @@ Deno.serve(async (request: Request) => {
     if (error || !intent) return json(404, { error: "PAYMENT_INTENT_NOT_FOUND" }, cors);
     if (!paymentsModeEnabled()) return json(503, { error: "PAYMENT_PROVIDER_CONFIGURATION_UNAVAILABLE" }, cors);
     if (intent.purpose === "public_vote_credits") {
-      if (intent.organization_id || !intent.election_id || !intent.participant_id || !user.email_confirmed_at) {
+      if (intent.organization_id || !intent.election_id || !intent.participant_id) {
         return json(403, { error: "VERIFIED_PARTICIPANT_REQUIRED" }, cors);
       }
       const { data: participant, error: participantError } = await admin

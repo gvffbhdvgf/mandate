@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
 import { castPublicPaidBallot } from "../../actions/public-vote";
 import { AppIcon } from "../../components/ui-icon";
@@ -20,15 +19,22 @@ type BallotContext = {
 export function PublicPaidBallot({
   slug,
   initialContext,
+  onContextChange,
 }: {
   slug: string;
   initialContext: BallotContext;
+  onContextChange?: (context: BallotContext) => void;
 }) {
   const [context, setContext] = useState(initialContext);
+  const updateContext = (next: BallotContext) => {
+    setContext(next);
+    onContextChange?.(next);
+  };
   return (
-    <section className="form-stack">
-      <div className="form-hint" role="status">
-        <strong>{context.creditsRemaining}</strong> voting credit{context.creditsRemaining === 1 ? "" : "s"} available
+    <section className="public-ballot-list">
+      <div className="public-ballot-instruction">
+        <span className="kicker">CAST YOUR BALLOT</span>
+        <p>Choose an option in each contest and decide how many vote credits to allocate.</p>
       </div>
       {context.contests.map((contest) => (
         <PaidContest
@@ -36,7 +42,7 @@ export function PublicPaidBallot({
           slug={slug}
           contest={contest}
           maxCredits={context.creditsRemaining}
-          onContextChange={setContext}
+          onContextChange={updateContext}
         />
       ))}
     </section>
@@ -83,21 +89,21 @@ function PaidContest({
   }
 
   return (
-    <article className="auth-card">
-      <p className="kicker">BALLOT CONTEST</p>
-      <h2>{contest.title}</h2>
-      <p className="muted">Previously cast: {contest.ballotsCast}</p>
+    <article className="public-ballot-contest">
+      <div className="public-ballot-contest-heading">
+        <span className="kicker">CONTEST</span>
+        <h3>{contest.title}</h3>
+      </div>
       {maxCredits < 1 ? (
         <div className="form-stack">
-          <p className="form-hint">No voting credits remain.</p>
-          <Link className="primary-button" href={`/public-vote/${slug}`}><AppIcon name="credit-card" size={15} /> Purchase more credits</Link>
+          <p className="form-hint">No voting credits remain. Add more credits to continue voting.</p>
         </div>
       ) : (
         <form className="form-stack" onSubmit={submit}>
-          <fieldset className="form-stack">
+          <fieldset className="public-ballot-options">
             <legend>Select one option</legend>
             {contest.options.map((option) => (
-              <label key={option.id}>
+              <label className={optionId === option.id ? "public-ballot-option selected" : "public-ballot-option"} key={option.id}>
                 <input
                   type="radio"
                   name={`option-${contest.id}`}

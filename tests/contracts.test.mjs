@@ -278,7 +278,7 @@ test("M2 election setup drafts are resumable and authority confirmation is enfor
   assert.match(listing, /mandate_private\.list_election_setup_drafts/);
   assert.match(listing, /security invoker/);
   assert.doesNotMatch(listing, /payload jsonb/);
-  assert.match(wizard, /Step \{step\} of 6/);
+  assert.match(wizard, /STEP \{step\} OF 6/);
   assert.match(wizard, /I confirm that I am authorized/);
   assert.match(wizard, /Election timezone/);
   assert.match(wizard, /isoFromLocalDateTime/);
@@ -489,32 +489,62 @@ test("verified provider amounts are captured even when they mismatch the intent"
 });
 
 
-test("public participant verification uses email OTP and keeps identity out of ballots", async () => {
+test("public participants can vote through anonymous sessions without email verification", async () => {
   const migration = await read("../supabase/migrations/20261127180000_0040_public_participant_email_identity.sql");
-  const smoke = await read("../supabase/tests/public_participant_email_identity_smoke.sql");
+  const accessMigration = await read("../supabase/migrations/20261203120356_public_voting_without_email_verification.sql");
+  const smoke = await read("../supabase/tests/public_voting_without_email_verification_smoke.sql");
   const details = await read("../supabase/functions/public-election-details/index.ts");
   const session = await read("../supabase/functions/public-participant-session/index.ts");
   const actions = await read("../app/actions/public-vote.ts");
   const page = await read("../app/public-vote/[slug]/page.tsx");
-  const form = await read("../app/public-vote/[slug]/participant-verification-form.tsx");
+  const access = await read("../app/public-vote/[slug]/public-participant-access.tsx");
+  const verify = await read("../supabase/functions/paystack-verify/index.ts");
   const config = await read("../supabase/config.toml");
-  assert.match(migration, /auth_user_id uuid references auth\.users/);
+  assert.match(migration, /auth\.users/);
   assert.match(migration, /unique \(election_id, auth_user_id\)/);
-  assert.match(smoke, /BALLOT_MUST_NOT_CONTAIN_PARTICIPANT_OR_CONTACT_IDENTITY/);
+  assert.match(smoke, /PUBLIC_VOTING_CONTACT_VERIFICATION_GATE_REMAINS/);
+  assert.match(accessMigration, /contact_verification_required/);
   assert.match(details, /\.eq\("voting_mode", "public_paid"\)/);
-  assert.match(session, /user\.email_confirmed_at/);
-  assert.match(session, /checkoutEnabled/);
-  assert.match(session, /platform_payment_feature_flags/);
+  assert.doesNotMatch(session, /email_confirmed_at|VERIFIED_EMAIL_REQUIRED|!election\\.contact_verification_required/);
   assert.match(session, /verification_status: "verified"/);
-  assert.match(form, /New voting-credit purchases are temporarily paused/);
-  assert.match(session, /\.eq\("auth_user_id", user\.id\)/);
-  assert.match(actions, /signInWithOtp/);
-  assert.match(actions, /shouldCreateUser: true/);
-  assert.match(actions, /verifyOtp/);
-  assert.match(form, /Eight-digit email code/);
-  assert.match(page, /ParticipantVerificationForm/);
+  assert.match(session, /checkoutEnabled/);
+  assert.match(actions, /signInAnonymously/);
+  assert.doesNotMatch(actions, /signInWithOtp|verifyOtp|requestPublicParticipantOtp/);
+  assert.doesNotMatch(verify, /email_confirmed_at/);
+  assert.match(access, /Paystack/);
+  assert.match(access, /resumeTransaction/);
+  assert.match(access, /Paystack requires an email/);
+  assert.match(access, /anonymous/);
+  assert.match(page, /PublicParticipantAccess/);
+  assert.doesNotMatch(page, /ParticipantVerificationForm|verify your email/);
   assert.match(config, /\[functions\.public-election-details\]\nverify_jwt = false/);
   assert.match(config, /\[functions\.public-participant-session\]\nverify_jwt = true/);
+});
+
+test("public credit checkout opens the Paystack popup and keeps email outside the ballot", async () => {
+  const access = await read("../app/public-vote/[slug]/public-participant-access.tsx");
+  const actions = await read("../app/actions/public-vote.ts");
+  const initialize = await read("../supabase/functions/paystack-initialize/index.ts");
+  const verify = await read("../supabase/functions/paystack-verify/index.ts");
+  const pkg = await read("../package.json");
+  assert.match(pkg, /@paystack\/inline-js/);
+  assert.match(access, /resumeTransaction/);
+  assert.match(access, /onSuccess/);
+  assert.match(access, /verifyPublicVoteCreditPayment/);
+  assert.match(actions, /accessCode: checkout\.accessCode/);
+  assert.match(initialize, /body\.email/);
+  assert.match(initialize, /accessCode: result\.data\.access_code/);
+  assert.doesNotMatch(initialize, /metadata: \{[\s\S]*?email/);
+  assert.doesNotMatch(verify, /email_confirmed_at/);
+});
+
+test("KES price entry preserves raw typing and stores integer minor units", async () => {
+  const form = await read("../app/organizations/[organizationId]/create-election-form.tsx");
+  assert.match(form, /inputMode="decimal"/);
+  assert.match(form, /value=\{priceInput\}/);
+  assert.match(form, /parseKesPriceToMinor/);
+  assert.match(form, /price_per_credit_minor: priceMinor \? String\(priceMinor\)/);
+  assert.ok(!form.includes("value={election.price_per_credit_minor ?"));
 });
 
 
@@ -526,7 +556,7 @@ test("public vote credits reserve quantities, fulfill only verified payments and
   const initialize = await read("../supabase/functions/paystack-initialize/index.ts");
   const verify = await read("../supabase/functions/paystack-verify/index.ts");
   const actions = await read("../app/actions/public-vote.ts");
-  const form = await read("../app/public-vote/[slug]/participant-verification-form.tsx");
+  const form = await read("../app/public-vote/[slug]/public-participant-access.tsx");
   assert.match(reservations, /create_public_vote_credit_payment_intent/);
   assert.match(reservations, /PARTICIPANT_CREDIT_CAP_EXCEEDED/);
   assert.match(reservations, /status in \('reserved','exception'\)/);
@@ -539,11 +569,11 @@ test("public vote credits reserve quantities, fulfill only verified payments and
   assert.match(ballot, /vote_credit_consumptions/);
   assert.match(intent, /paymentPurposeEnabled\("public_vote_credits"\)/);
   assert.match(intent, /Idempotency-Key/);
-  assert.match(initialize, /VERIFIED_PARTICIPANT_REQUIRED/);
+  assert.match(initialize, /PARTICIPANT_SESSION_REQUIRED/);
   assert.match(verify, /VERIFIED_PARTICIPANT_REQUIRED/);
   assert.match(actions, /public-vote-credit-intent/);
   assert.match(actions, /paystack-initialize/);
-  assert.match(form, /Continue to Paystack/);
+  assert.match(form, /Continue to secure payment/);
   assert.match(smoke, /ACTIVE_CREDIT_RESERVATIONS_MUST_ENFORCE_PARTICIPANT_CAP/);
   assert.match(smoke, /PUBLIC_PAID_BALLOT_RETRY_MUST_RETURN_SAME_RECEIPT/);
   assert.match(smoke, /PUBLIC_PAID_BALLOT_MUST_CONSUME_CREDITS_ONCE_AND_KEEP_BALLOT_ANONYMOUS/);
@@ -576,7 +606,7 @@ test("public paid elections open on owner confirmation while purchase controls a
   assert.match(setupForm, /public_paid/);
   assert.match(setupForm, /price_per_credit_minor/);
   assert.match(setupForm, /max_credits_per_participant/);
-  assert.match(setupForm, /Number\.isSafeInteger\(amountMinor\)/);
+  assert.match(setupForm, /parseKesPriceToMinor/);
   assert.match(setupForm, /Number\(election\.price_per_credit_minor\) \/ 100/);
   assert.doesNotMatch(electionPage, /PLATFORM AUTHORIZATION PENDING|platform-paid-voting release review|Platform approval/);
   assert.match(electionPage, /Organization confirmation/);
@@ -788,7 +818,8 @@ test("registered-election fees and public vote credits share the same Paystack c
   assert.match(platformFee, /functions\.invoke\("paystack-initialize"/);
   assert.match(publicVote, /functions\.invoke\("paystack-initialize"/);
   assert.match(platformFee, /authorizationUrl/);
-  assert.match(publicVote, /authorizationUrl/);
+  assert.match(publicVote, /accessCode: checkout\.accessCode/);
+  assert.match(await read("../app/public-vote/[slug]/public-participant-access.tsx"), /resumeTransaction/);
   assert.match(callback, /functions\.invoke\("paystack-verify"/);
   assert.match(initialize, /public_vote_credits/);
   assert.match(verify, /intent\.purpose === "platform_fee"/);
@@ -807,7 +838,8 @@ test("all Paystack checkout purposes share trusted hosted-redirect validation", 
   assert.equal(validatePaystackAuthorizationUrl("javascript:alert(1)"), null);
   assert.equal(validatePaystackAuthorizationUrl(null), null);
   assert.match(platformFee, /validatePaystackAuthorizationUrl/);
-  assert.match(publicVote, /validatePaystackAuthorizationUrl/);
+  assert.match(publicVote, /accessCode: checkout\.accessCode/);
+  assert.match(await read("../app/public-vote/[slug]/public-participant-access.tsx"), /resumeTransaction/);
 });
 
 

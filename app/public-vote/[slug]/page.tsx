@@ -1,59 +1,76 @@
 import Link from "next/link";
-import {
-  getPublicElectionDetails,
-  getPublicParticipantSession,
-  getPublicPaidBallotContext,
-} from "../../actions/public-vote";
-import { ParticipantVerificationForm } from "./participant-verification-form";
-import { PublicPaidBallot } from "./public-paid-ballot";
+import { getPublicElectionDetails } from "../../actions/public-vote";
+import { AppIcon } from "../../components/ui-icon";
+import { PublicParticipantAccess } from "./public-participant-access";
 
 export const dynamic = "force-dynamic";
 
 export default async function PublicVotePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const election = await getPublicElectionDetails(slug);
-  const participantSession = election ? await getPublicParticipantSession(slug) : null;
-  const ballotContext = participantSession?.creditsRemaining
-    ? await getPublicPaidBallotContext(slug)
-    : null;
 
   return (
-    <main id="main-content" tabIndex={-1} className="auth-shell">
-      <Link className="brand" href="/"><span className="brand-mark">M</span><span>mandate</span></Link>
-      <section className="auth-card">
-        <p className="kicker">PUBLIC PARTICIPANT ACCESS</p>
-        {election ? (
-          <>
+    <main id="main-content" tabIndex={-1} className="public-election-shell">
+      <header className="public-election-top">
+        <Link className="brand" href="/">
+          <span className="brand-mark">M</span>
+          <span>mandate</span>
+        </Link>
+        <span className="public-election-top-label">PUBLIC ELECTION</span>
+      </header>
+
+      {election ? (
+        <>
+          <section className="public-election-intro">
+            <p className="kicker">OPEN PARTICIPATION · SECURE BALLOT</p>
             <h1>{election.title}</h1>
-            {election.description && <p className="muted">{election.description}</p>}
-            <p className="muted">Verify your email before purchasing voting credits. Your email is kept separate from your ballot choices.</p>
-            {election.currency === "KES" && election.pricePerCreditMinor > 0 && (
-              <p className="form-hint">Price per credit: KSh {(election.pricePerCreditMinor / 100).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}. Maximum credits per participant: {election.maxCreditsPerParticipant}.</p>
-            )}
-            {election.status === "open" && election.contactVerificationRequired ? (
-              participantSession?.creditsRemaining && !ballotContext ? (
-                <p className="form-error" role="alert">Your verified credit balance is available, but the ballot could not be loaded. Reload this page before purchasing or casting anything else.</p>
-              ) : ballotContext && ballotContext.creditsRemaining > 0 ? (
-                <PublicPaidBallot slug={slug} initialContext={ballotContext} />
-              ) : (
-                <ParticipantVerificationForm
-                  slug={slug}
-                  initialSession={participantSession}
-                  initialBallotContext={ballotContext}
-                />
-              )
+            {election.description && <p className="public-election-description">{election.description}</p>}
+            <div className="public-election-facts">
+              <div>
+                <span>Price per vote</span>
+                <strong>KSh {(election.pricePerCreditMinor / 100).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+              </div>
+              <div>
+                <span>Credit limit</span>
+                <strong>{election.maxCreditsPerParticipant} per session</strong>
+              </div>
+              <div>
+                <span>Voting closes</span>
+                <strong>{new Date(election.endsAt).toLocaleString("en-KE", {
+                  timeZone: election.timezone,
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                  hour: "numeric",
+                  minute: "2-digit",
+                })}</strong>
+              </div>
+            </div>
+          </section>
+
+          <section className="public-election-main">
+            {election.status === "open" ? (
+              <PublicParticipantAccess slug={slug} />
             ) : (
-              <p className="form-hint" role="status">This election is not currently accepting public participant verification.</p>
+              <div className="public-vote-status">
+                <AppIcon name="clock" size={18} />
+                <div>
+                  <strong>This election is not accepting votes right now.</strong>
+                  <p>Check the election opening and closing dates with the organizer.</p>
+                </div>
+              </div>
             )}
-          </>
-        ) : (
-          <>
-            <h1>Election unavailable</h1>
-            <p className="muted">This public election link is invalid or not available.</p>
-          </>
-        )}
-      </section>
-      <p className="auth-foot">Mandate · Organizational elections, made clear.</p>
+          </section>
+          <p className="public-election-footer">Your ballot is kept separate from payment details. Powered by Mandate.</p>
+        </>
+      ) : (
+        <section className="public-election-unavailable">
+          <p className="kicker">PUBLIC ELECTION</p>
+          <h1>Election unavailable</h1>
+          <p>This public election link is invalid or no longer available.</p>
+          <Link href="/" className="quiet-button">Return to Mandate</Link>
+        </section>
+      )}
     </main>
   );
 }

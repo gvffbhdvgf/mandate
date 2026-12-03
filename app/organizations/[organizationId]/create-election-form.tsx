@@ -38,6 +38,19 @@ const emptyPayload = (): WizardPayload => ({
   }],
 });
 
+function parseKesPriceToMinor(value: string): number | null {
+  const normalized = value.trim();
+  if (!/^\d{1,9}(?:\.\d{0,2})?$/.test(normalized)) return null;
+  const [whole, fraction = ""] = normalized.split(".");
+  const minor = Number(whole) * 100 + Number((fraction + "00").slice(0, 2));
+  return Number.isSafeInteger(minor) && minor > 0 ? minor : null;
+}
+
+function kesMinorToInput(value: string): string {
+  const minor = Number(value);
+  return Number.isSafeInteger(minor) && minor > 0 ? (minor / 100).toFixed(2) : "";
+}
+
 function localDateTimeValue(iso: string, timezone: string): string {
   if (!iso) return "";
   const date = new Date(iso);
@@ -94,6 +107,7 @@ export function CreateElectionForm({
 }: { organizationId: string; drafts?: SavedDraft[] }) {
   const [payload, setPayload] = useState<WizardPayload>(emptyPayload);
   const [draftId, setDraftId] = useState<string | null>(null);
+  const [priceInput, setPriceInput] = useState("");
   const [step, setStep] = useState(1);
   const [authorityConfirmed, setAuthorityConfirmed] = useState(false);
   const [error, setError] = useState("");
@@ -102,8 +116,27 @@ export function CreateElectionForm({
 
   const save = async (nextStep = step): Promise<string | null> => {
     setError("");
+    const priceMinor = election.voting_mode === "public_paid" && step >= 3
+      ? parseKesPriceToMinor(priceInput)
+      : Number(election.price_per_credit_minor) || null;
+    if (election.voting_mode === "public_paid" && step >= 3 && !priceMinor) {
+      setError("Enter a valid KSh price with up to two decimal places.");
+      return null;
+    }
+    const payloadToSave: WizardPayload = {
+      ...payload,
+      election: {
+        ...payload.election,
+        ...(election.voting_mode === "public_paid"
+          ? {
+              price_per_credit_minor: priceMinor ? String(priceMinor) : election.price_per_credit_minor,
+              contact_verification_required: false,
+            }
+          : {}),
+      },
+    };
     const result = await saveElectionSetupDraftAction({
-      organizationId, draftId, payload: JSON.stringify(payload), currentStep: nextStep,
+      organizationId, draftId, payload: JSON.stringify(payloadToSave), currentStep: nextStep,
     });
     if (result.error || !result.draftId) {
       setError(result.error ?? "Draft save failed.");
@@ -115,7 +148,16 @@ export function CreateElectionForm({
   };
 
   const updateElection = (field: keyof WizardPayload["election"], value: string) => {
-    setPayload((current) => ({ ...current, election: { ...current.election, [field]: value } }));
+    setPayload((current) => ({
+      ...current,
+      election: {
+        ...current.election,
+        [field]: value,
+        ...(field === "voting_mode" && value === "public_paid"
+          ? { contact_verification_required: false }
+          : {}),
+      },
+    }));
   };
 
   const updateContest = (index: number, field: keyof ContestDraft, value: unknown) => {
@@ -160,12 +202,15 @@ export function CreateElectionForm({
   });
 
   const startNew = () => {
-    setPayload(emptyPayload()); setDraftId(null); setStep(1);
+    setPayload(emptyPayload()); setDraftId(null); setPriceInput(""); setStep(1);
     setAuthorityConfirmed(false); setError(""); setNotice("");
   };
 
   const resume = (draft: SavedDraft) => {
-    setPayload(resumePayload(draft.payload)); setDraftId(draft.id);
+    const resumed = resumePayload(draft.payload);
+    if (resumed.election.voting_mode === "public_paid") resumed.election.contact_verification_required = false;
+    setPayload(resumed); setPriceInput(kesMinorToInput(resumed.election.price_per_credit_minor));
+    setDraftId(draft.id);
     setStep(Math.min(6, Math.max(1, draft.current_step)));
     setAuthorityConfirmed(false); setError(""); setNotice("Resumed saved election setup.");
   };
@@ -189,9 +234,10 @@ export function CreateElectionForm({
         </section>
       )}
 
-      <div className="form-section-title">Guided election setup · Step {step} of 6</div>
-      <div className="form-hint" aria-live="polite">
-        {["Identity","Voting mode","Participation rules","Contests and options","Schedule and results","Review and authority"][step - 1]}
+      <div className="wizard-step-heading">
+        <p className="kicker">ELECTION SETUP · STEP {step} OF 6</p>
+        <h2>{["Election identity","Choose how people vote","Participation and pricing","Contests and options","Schedule and results","Review your election"][step - 1]}</h2>
+        <p>{["Give the election a clear name and purpose.","Choose the voting experience that fits this election.","Set the public link, price and participation limit.","Add each contest and the available choices.","Choose when voting opens and closes.","Check the details before creating the election."][step - 1]}</p>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       {notice && <p className="form-hint" role="status">{notice}</p>}
@@ -212,11 +258,11 @@ export function CreateElectionForm({
           <select value={election.voting_mode} onChange={(event) => updateElection("voting_mode", event.target.value)}>
             <option value="registered_single">One person, one vote</option>
             <option value="registered_weighted">Weighted voting (registered voters)</option>
-            <option value="public_paid">Public paid voting (email-verified participants)</option>
+            <option value="public_paid">Public paid voting (open access)</option>
           </select>
         </label>
         {election.voting_mode === "public_paid" ? (
-          <p className="form-hint">Public participants verify by email OTP and purchase voting credits. Complete the public link, KES credit price, participant limit and voting schedule, then confirm and open the election from your organization workspace.</p>
+          <p className="form-hint">Anyone with the public link can participate without signing up or verifying an email or phone number. They can vote anonymously; Paystack collects an email only to process a payment.</p>
         ) : (
           <p className="form-hint">Registered-voter elections use the organization's voter roll and private access invitations.</p>
         )}
@@ -230,24 +276,30 @@ export function CreateElectionForm({
               <input value={election.public_slug} onChange={(event) => updateElection("public_slug", event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "").replace(/--+/g, "-").replace(/^-+|-+$/g, "").replace(/^-+|-+$/g, "").slice(0, 80))}
                 placeholder="e.g. annual-leadership-2027" maxLength={80} required />
             </label>
-            <label>Price per voting credit (KES)
-              <input type="number" min="0.01" step="0.01"
-                value={election.price_per_credit_minor ? (Number(election.price_per_credit_minor) / 100).toFixed(2) : ""}
-                onChange={(event) => {
-                  const amount = Number(event.target.value);
-                  const amountMinor = Math.round(amount * 100);
-                  updateElection("price_per_credit_minor", Number.isFinite(amount)
-                    && amount > 0 && Number.isSafeInteger(amountMinor)
-                    ? String(amountMinor)
-                    : "");
-                }} required />
+            <label>Price per voting credit
+              <span className="price-input-wrap">
+                <span aria-hidden="true">KSh</span>
+                <input type="text" inputMode="decimal" autoComplete="off"
+                  value={priceInput} placeholder="e.g. 20.00" maxLength={12}
+                  onChange={(event) => {
+                    const next = event.target.value.replace(/[^0-9.]/g, "");
+                    setPriceInput(next);
+                    const minor = parseKesPriceToMinor(next);
+                    updateElection("price_per_credit_minor", minor ? String(minor) : "");
+                  }} required />
+              </span>
+              <small>Enter the amount naturally. Up to two decimal places; no automatic cursor formatting.</small>
             </label>
-            <label>Maximum credits per participant
+            <label>Maximum credits per voting session
               <input type="number" min={1} step={1} value={election.max_credits_per_participant}
                 onChange={(event) => updateElection("max_credits_per_participant", event.target.value)} required />
             </label>
-            <p className="form-hint">The displayed price is converted to integer cents (minor units) before it is saved. The server enforces the stored price and participant cap; the browser cannot set a payment amount.</p>
-            <p className="form-hint">Email verification is mandatory. Email addresses are kept out of ballots and Paystack metadata.</p>
+            <div className="public-vote-price-summary">
+              <span>Price per vote credit</span>
+              <strong>{parseKesPriceToMinor(priceInput) ? "KSh " + (parseKesPriceToMinor(priceInput)! / 100).toFixed(2) : "Enter a price"}</strong>
+              <small>One credit gives one vote unit. The total is calculated and verified on the server before checkout.</small>
+            </div>
+            <p className="form-hint">No email OTP or phone verification is required. Voters may leave their name and phone blank. Paystack requires an email address to process a payment; it is not verified by Mandate and is not linked to the ballot.</p>
           </div>
         ) : (
           <>
@@ -366,8 +418,10 @@ export function CreateElectionForm({
               <p>Price per credit: {election.price_per_credit_minor
                 ? `KSh ${(Number(election.price_per_credit_minor) / 100).toFixed(2)}`
                 : "Not set"}</p>
-              <p>Maximum credits per participant: {election.max_credits_per_participant || "not set"}</p>
-              <p>Email OTP verification: required</p>
+              <p>Maximum credits per voting session: {election.max_credits_per_participant || "not set"}</p>
+              <p>Voter account or email OTP: not required</p>
+              <p>Ballot identity: anonymous by default</p>
+              <p>Paystack checkout email: required by the payment provider, not verified by Mandate</p>
               <p>Platform approval: not required. Your organization confirms and opens this election.</p>
             </div>
           )}
