@@ -1,3 +1,6 @@
+[auth]
+enable_anonymous_sign_ins = true
+
 [functions.send-voter-invitations]
 verify_jwt = true
 
