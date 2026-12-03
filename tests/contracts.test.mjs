@@ -30,6 +30,31 @@ test("paid voting is explicitly feature-gated", async () => {
   assert.match(migration, /public_paid/);
 });
 
+test("election opening is organization-controlled for every election type", async () => {
+  const migration = await read("../supabase/migrations/20261203111101_0053_remove_platform_paid_voting_operator_gate.sql");
+  const page = await read("../app/organizations/[organizationId]/elections/[electionId]/page.tsx");
+  const createForm = await read("../app/organizations/[organizationId]/create-election-form.tsx");
+  const platformPage = await read("../app/platform/paid-voting/page.tsx");
+  const confirm = migration.split("create or replace function mandate_private.confirm_election_setup")[1]?.split("create or replace function mandate_private.open_election")[0] ?? "";
+  const open = migration.split("create or replace function mandate_private.open_election")[1]?.split("create or replace function mandate_private.guard_public_paid_release")[0] ?? "";
+  const electionGuard = migration.split("create or replace function mandate_private.guard_public_paid_release")[1]?.split("create or replace function mandate_private.guard_public_paid_payment_intent_release")[0] ?? "";
+  const paymentGuard = migration.split("create or replace function mandate_private.guard_public_paid_payment_intent_release")[1]?.split("create or replace function mandate_private.guard_public_paid_ballot_release")[0] ?? "";
+  assert.ok(confirm.length && open.length && electionGuard.length && paymentGuard.length);
+  assert.doesNotMatch(confirm + open + electionGuard, /has_current_public_paid_voting_release|PAID_VOTING_FEATURE_GATED|PAID_VOTING_RELEASE_REQUIREMENTS_PENDING|PLATFORM_OPERATOR_REQUIRED/);
+  assert.match(confirm + open, /has_org_role/);
+  assert.match(open, /ELECTION_SETUP_NOT_CONFIRMED/);
+  assert.match(open, /VOTER_ACCESS_NOT_ISSUED/);
+  assert.match(open, /EACH_CONTEST_REQUIRES_TWO_ACTIVE_OPTIONS/);
+  assert.match(paymentGuard, /has_current_public_paid_voting_release/);
+  assert.doesNotMatch(page, /PLATFORM AUTHORIZATION PENDING|platform-paid-voting release review|Platform approval/);
+  assert.doesNotMatch(createForm, /platform release.*approved|Platform release authorization: pending/i);
+  assert.match(platformPage, /No platform approval required/);
+  const retiredWorkflow = await read("../supabase/migrations/20261203111218_retire_platform_paid_voting_approval_workflow.sql");
+  assert.match(retiredWorkflow, /drop function if exists public\.authorize_public_paid_election/);
+  assert.match(retiredWorkflow, /drop function if exists public\.record_platform_paid_voting_requirement/);
+  assert.match(retiredWorkflow, /drop function if exists mandate_private\.authorize_public_paid_election/);
+});
+
 test("privileged ballot RPC is not granted to browser roles", async () => {
   const migration = await read("../supabase/migrations/20261126090424_0009_transaction_functions_and_guards.sql");
   assert.match(migration, /revoke all on function public\.cast_registered_ballot[\s\S]*?from public,anon,authenticated/);
@@ -525,15 +550,19 @@ test("public vote credits reserve quantities, fulfill only verified payments and
 });
 
 
-test("public paid elections require platform release and freeze pricing before opening", async () => {
+test("public paid elections open on owner confirmation while purchase controls and price freezing remain", async () => {
   const release = await read("../supabase/migrations/20261127210000_0043_paid_voting_release_gate.sql");
   const releaseSmoke = await read("../supabase/tests/paid_voting_release_gate_smoke.sql");
   const lifecycle = await read("../supabase/tests/public_vote_credit_lifecycle_smoke.sql");
+  const ownerRelease = await read("../supabase/migrations/20261203111101_0053_remove_platform_paid_voting_operator_gate.sql");
   const setupForm = await read("../app/organizations/[organizationId]/create-election-form.tsx");
   const electionPage = await read("../app/organizations/[organizationId]/elections/[electionId]/page.tsx");
   const lifecycleControls = await read("../app/organizations/[organizationId]/elections/[electionId]/lifecycle-controls.tsx");
   assert.match(release, /public_vote_credits_enabled boolean not null default false/);
   assert.match(release, /PAID_VOTING_AUTHORIZATION_REQUIRED/);
+  assert.match(ownerRelease, /organization_owner_confirmation/);
+  assert.match(ownerRelease, /public_vote_credits_enabled/);
+  assert.doesNotMatch(ownerRelease, /PAID_VOTING_RELEASE_REQUIREMENTS_PENDING|PAID_VOTING_FEATURE_GATED/);
   assert.match(release, /pricePerCreditMinor/);
   assert.match(release, /maxCreditsPerParticipant/);
   assert.match(release, /new\.price_per_credit_minor is distinct from old\.price_per_credit_minor/);
@@ -549,7 +578,9 @@ test("public paid elections require platform release and freeze pricing before o
   assert.match(setupForm, /max_credits_per_participant/);
   assert.match(setupForm, /Number\.isSafeInteger\(amountMinor\)/);
   assert.match(setupForm, /Number\(election\.price_per_credit_minor\) \/ 100/);
-  assert.match(electionPage, /PLATFORM AUTHORIZATION PENDING/);
+  assert.doesNotMatch(electionPage, /PLATFORM AUTHORIZATION PENDING|platform-paid-voting release review|Platform approval/);
+  assert.match(electionPage, /Organization confirmation/);
+  assert.match(setupForm, /Platform approval: not required/);
   assert.match(lifecycleControls, /public price, participant cap/);
 });
 
@@ -577,7 +608,7 @@ test("public paid voting uses Mandate single-merchant collection and readable au
   assert.match(audit, /audit-metadata-row/);
   assert.doesNotMatch(audit, /JSON\.stringify/);
   assert.match(lifecycle, /public participant access and credit limits/);
-  assert.match(lifecycle, /Mandate merchant authorization/);
+  assert.match(lifecycle, /opening does not require platform approval/);
 });
 
 test("Paystack settlement importer is service-role-only and safely paginated", async () => {

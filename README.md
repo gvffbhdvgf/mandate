@@ -12,7 +12,8 @@ Mandate is an organizational election management platform for associations, chur
 - Token-based voter access and secret ballot submission with voter identity separated from ballot choices.
 - Audited election opening, pause, resume, close, tally reconciliation and results publication.
 - Redacted election activity timelines and CSV/PDF exports of published aggregate results.
-- Server-side Paystack initialization, verification and signed webhook processing; paid voting and payouts remain disabled.
+- Organization-controlled election opening for all supported election types, including public paid elections; platform approval is not part of the election lifecycle.
+- Server-side Paystack initialization, verification and signed webhook processing; new public vote-credit purchases remain subject to the separate payment-purpose switch and provider-mode safeguards.
 
 ## Production architecture
 

@@ -216,7 +216,7 @@ export function CreateElectionForm({
           </select>
         </label>
         {election.voting_mode === "public_paid" ? (
-          <p className="form-hint">Public participants verify by email OTP and purchase voting credits. The election cannot be confirmed or opened until Mandate's platform release and legal/provider checks are approved.</p>
+          <p className="form-hint">Public participants verify by email OTP and purchase voting credits. Complete the public link, KES credit price, participant limit and voting schedule, then confirm and open the election from your organization workspace.</p>
         ) : (
           <p className="form-hint">Registered-voter elections use the organization's voter roll and private access invitations.</p>
         )}
@@ -368,7 +368,7 @@ export function CreateElectionForm({
                 : "Not set"}</p>
               <p>Maximum credits per participant: {election.max_credits_per_participant || "not set"}</p>
               <p>Email OTP verification: required</p>
-              <p>Platform release authorization: pending</p>
+              <p>Platform approval: not required. Your organization confirms and opens this election.</p>
             </div>
           )}
           <p>Starts: {election.starts_at ? new Date(election.starts_at).toLocaleString("en-KE", { timeZone: election.timezone }) : "Not set"}</p>

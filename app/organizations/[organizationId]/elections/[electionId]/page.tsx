@@ -158,16 +158,7 @@ export default async function ElectionPage({ params, searchParams }: {
         </div>
       </section>
       {canOpen && election.status === "draft" && (
-        election.voting_mode === "public_paid" && !election.paid_voting_authorized_at ? (
-          <section className="panel">
-            <p className="kicker">PLATFORM AUTHORIZATION PENDING</p>
-            <h2>Public paid voting is configured but not released</h2>
-            <p className="muted">The organization can prepare the public election configuration. Mandate platform release requirements must be reviewed with evidence before setup confirmation and opening are available.</p>
-            <p className="template-link"><Link href="/platform/paid-voting">Open platform paid-voting release review</Link></p>
-          </section>
-        ) : (
-          <SetupConfirmation electionId={electionId} confirmed={Boolean(election.setup_confirmed_at)} />
-        )
+        <SetupConfirmation electionId={electionId} confirmed={Boolean(election.setup_confirmed_at)} />
       )}
       {election.voting_mode === "public_paid" && (
         <section className="panel">
@@ -178,7 +169,7 @@ export default async function ElectionPage({ params, searchParams }: {
             <div><span>Public link</span><strong>{election.status === "open" || election.status === "paused" ? "Ready to share" : "Available after opening"}</strong></div>
             <div><span>Credit price</span><strong>{election.currency === "KES" && election.price_per_credit_minor ? `KSh ${(Number(election.price_per_credit_minor)/100).toFixed(2)}` : "Not configured"}</strong></div>
             <div><span>Participant cap</span><strong>{election.max_credits_per_participant ?? "Not configured"}</strong></div>
-            <div><span>Platform approval</span><strong>{election.paid_voting_authorized_at ? "Authorized" : "Pending"}</strong></div>
+            <div><span>Organization confirmation</span><strong>{election.paid_voting_authorized_at ? "Confirmed" : "Pending"}</strong></div>
           </div>
         </section>
       )}
@@ -301,7 +292,7 @@ export default async function ElectionPage({ params, searchParams }: {
           </article>
         ))}
         <p className="form-hint">{election.voting_mode === "public_paid"
-          ? "Next: complete platform authorization, review the public price and participant cap, then confirm and open the election. Public paid voting cannot accept purchases or ballots until all release gates are satisfied."
+          ? "Next: complete the public price and participant cap, confirm the election setup, then open it directly from this workspace. Payment availability is managed separately from election opening."
           : "Next: complete the voter register, review the election rules, and verify the opening checklist. This draft cannot accept votes yet."}</p>
       </section>
     </main>
