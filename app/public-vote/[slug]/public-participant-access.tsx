@@ -81,7 +81,7 @@ export function PublicParticipantAccess({ slug }: { slug: string }) {
       setName("");
       setPhone("");
     } else if (result.pending) {
-      setMessage(result.message ?? "Paystack is still confirming your payment.");
+      setMessage(result.message ?? "Your payment is still being confirmed.");
     } else if (result.verified) {
       setCheckout(null);
       setIdempotencyKey("");
@@ -98,11 +98,11 @@ export function PublicParticipantAccess({ slug }: { slug: string }) {
       const popup = new Paystack();
       popup.resumeTransaction(session.accessCode, {
         onSuccess: (transaction) => { void verifyPayment(transaction.reference); },
-        onCancel: () => setMessage("Checkout closed. No vote credits are added until Paystack confirms payment. You can reopen this checkout."),
-        onError: (popupError) => setError(popupError.message || "Paystack could not open checkout. Try again."),
+        onCancel: () => setMessage("Checkout closed. No vote credits are added until the payment is confirmed. You can reopen this checkout."),
+        onError: (popupError) => setError(popupError.message || "The secure checkout could not open. Try again."),
       });
     } catch {
-      setError("Paystack checkout could not be opened. Please try again.");
+      setError("The secure checkout could not be opened. Please try again.");
     }
   }
 
@@ -126,7 +126,7 @@ export function PublicParticipantAccess({ slug }: { slug: string }) {
       phone,
     });
     if (result.error || !result.accessCode || !result.reference) {
-      setError(result.error ?? "We could not prepare Paystack checkout.");
+      setError(result.error ?? "We could not prepare secure checkout.");
       setCheckoutPending(false);
       return;
     }
@@ -178,7 +178,7 @@ export function PublicParticipantAccess({ slug }: { slug: string }) {
           <div className="public-vote-checkout-heading">
             <p className="kicker">{showBallot ? "ADD VOTING CREDITS" : "START VOTING"}</p>
             <h2>{showBallot ? "Add more votes" : "Get your voting credits"}</h2>
-            <p>Choose how many votes you want. Pay securely in the Paystack popup, then cast your ballot here.</p>
+            <p>Choose how many votes you want, complete the secure payment, then cast your ballot here.</p>
           </div>
 
           {!participant.checkoutEnabled ? (
@@ -232,13 +232,13 @@ export function PublicParticipantAccess({ slug }: { slug: string }) {
                   <label>Phone (optional)
                     <input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={24} autoComplete="tel" disabled={Boolean(checkout)} placeholder="+254…" />
                   </label>
-                  <small>Details you provide are sent to Paystack with the payment only. They are not attached to your ballot or vote choice.</small>
+                  <small>Details you provide are used only to process your payment. They are not attached to your ballot or vote choice.</small>
                 </details>
 
                 {checkout ? (
                   <div className="form-stack">
                     <button type="button" className="primary-button" disabled={checkoutPending} onClick={() => void openPaystackPopup(checkout)}>
-                      <AppIcon name="credit-card" size={16} /> Reopen Paystack checkout
+                      <AppIcon name="credit-card" size={16} /> Continue payment
                     </button>
                     <button type="button" className="quiet-button" disabled={checkoutPending} onClick={() => void verifyPayment(checkout.reference)}>
                       {checkoutPending ? "Checking payment…" : "Check payment status"}
@@ -248,11 +248,11 @@ export function PublicParticipantAccess({ slug }: { slug: string }) {
                   <button className="primary-button" disabled={checkoutPending}>
                     {checkoutPending
                       ? <><AppIcon name="loader" size={16} className="icon-spin" /> Preparing secure checkout…</>
-                      : <><AppIcon name="credit-card" size={16} /> Pay KSh {(totalMinor / 100).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} with Paystack</>}
+                      : <><AppIcon name="arrow-up-right" size={16} /> Continue · KSh {(totalMinor / 100).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</>}
                   </button>
                 )}
               </form>
-              <p className="public-vote-privacy-note">Vote anonymously or share optional details. Paystack requires an email field for every transaction; if you leave it blank, Mandate supplies a unique transaction-only address. No email or phone is verified, and no receipt email can reach you unless you provide your own address. Payment records and ballot choices remain separate.</p>
+              <p className="public-vote-privacy-note">Vote anonymously or share optional details. Our payment processor requires an email field for every transaction; if you leave it blank, Mandate supplies a unique transaction-only address. No email or phone is verified, and no receipt email can reach you unless you provide your own address. Payment records and ballot choices remain separate.</p>
             </>
           )}
         </section>

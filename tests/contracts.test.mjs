@@ -513,13 +513,16 @@ test("public participants can vote through anonymous sessions without email veri
   assert.doesNotMatch(verify, /email_confirmed_at/);
   assert.match(access, /Paystack/);
   assert.match(access, /resumeTransaction/);
-  assert.match(access, /Paystack requires an email/);
+  assert.match(access, /payment processor requires an email/);
   assert.match(access, /Email \(optional, for your payment receipt\)/);
   assert.match(access, /Vote anonymously by default/);
   assert.match(access, /No sign-up, email verification or phone verification is required/);
-  assert.match(access, /Details you provide are sent to Paystack with the payment only/);
+  assert.match(access, /Details you provide are used only to process your payment/);
   assert.match(access, /anonymous/);
   assert.match(page, /PublicParticipantAccess/);
+  assert.match(page, /public-election-items/);
+  assert.match(details, /PUBLIC_ELECTION_ITEMS_UNAVAILABLE/);
+  assert.match(details, /displayName: option\.display_name/);
   assert.doesNotMatch(page, /ParticipantVerificationForm|verify your email/);
   assert.match(config, /\[functions\.public-election-details\]\nverify_jwt = false/);
   assert.match(config, /\[functions\.public-participant-session\]\nverify_jwt = true/);
@@ -534,7 +537,10 @@ test("public credit checkout opens the Paystack popup and keeps email outside th
   assert.match(pkg, /@paystack\/inline-js/);
   assert.match(access, /resumeTransaction/);
   assert.match(access, /onSuccess/);
+  assert.doesNotMatch(access, /Pay KSh \\{.*with Paystack/);
+  assert.match(access, /Continue · KSh/);
   assert.match(access, /verifyPublicVoteCreditPayment/);
+  assert.match(actions, /\^mandate_\[0-9a-f\]\{32\}\$/);
   assert.match(actions, /accessCode: checkout\.accessCode/);
   assert.match(actions, /customer: \{ email\?: string/);
   assert.match(initialize, /body\.email/);
@@ -585,7 +591,7 @@ test("public vote credits reserve quantities, fulfill only verified payments and
   assert.match(verify, /VERIFIED_PARTICIPANT_REQUIRED/);
   assert.match(actions, /public-vote-credit-intent/);
   assert.match(actions, /paystack-initialize/);
-  assert.match(form, /Pay KSh \{\(totalMinor \/ 100\)\.toLocaleString/);
+  assert.match(form, /Continue · KSh/);
   assert.match(form, /Share your details \(optional\)/);
   assert.match(form, /disabled=\{checkoutPending\}/);
   assert.doesNotMatch(form, /disabled=\{checkoutPending \|\| !email\.trim\(\)\}/);

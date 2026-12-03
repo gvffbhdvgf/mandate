@@ -49,6 +49,27 @@ export default async function PublicVotePage({ params }: { params: Promise<{ slu
             </div>
           </section>
 
+          {election.contests.length > 0 && (
+            <section className="public-ballot-list public-election-items" aria-labelledby="public-election-items-title">
+              <div className="public-ballot-instruction">
+                <span className="kicker">ELECTION ITEMS</span>
+                <h2 id="public-election-items-title">What you can vote on</h2>
+                <p>Review the contests and available options before purchasing voting credits.</p>
+              </div>
+              {election.contests.map((contest) => (
+                <article className="public-ballot-contest" key={contest.id}>
+                  <div className="public-ballot-contest-heading">
+                    <span className="kicker">CONTEST</span>
+                    <h3>{contest.title}</h3>
+                  </div>
+                  <ul className="public-ballot-preview-options">
+                    {contest.options.map((option) => <li key={option.id}>{option.displayName}</li>)}
+                  </ul>
+                </article>
+              ))}
+            </section>
+          )}
+
           <section className="public-election-main">
             {election.status === "open" ? (
               <PublicParticipantAccess slug={slug} />

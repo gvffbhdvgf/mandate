@@ -24,7 +24,7 @@ Deno.serve(async (request: Request) => {
 
     const { user, caller } = await authenticate(request);
     const body = await request.json().catch(() => null) as { reference?: string } | null;
-    if (!body?.reference || !/^[A-Za-z0-9.=-]{8,100}$/.test(body.reference)) {
+    if (!body?.reference || !/^[A-Za-z0-9._=-]{8,120}$/.test(body.reference)) {
       return json(400, { error: "INVALID_PAYMENT_REFERENCE" }, cors);
     }
 

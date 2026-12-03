@@ -1280,3 +1280,17 @@ button[aria-busy="true"], [aria-busy="true"] button { cursor: progress; }
   .public-election-facts { grid-template-columns: 1fr; }
   .public-election-facts > .public-election-price-fact { min-height: 94px; }
 }
+
+.public-ballot-preview-options {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.public-ballot-preview-options li {
+  padding: 10px 12px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 10px;
+  color: var(--foreground, #18202b);
+}

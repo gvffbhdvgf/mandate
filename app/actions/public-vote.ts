@@ -13,6 +13,12 @@ export type PublicElectionDetails = {
   currency: string;
   pricePerCreditMinor: number;
   maxCreditsPerParticipant: number;
+  contests: Array<{
+    id: string;
+    title: string;
+    required: boolean;
+    options: Array<{ id: string; displayName: string }>;
+  }>;
 };
 
 export type PublicPaidBallotContext = {
@@ -145,7 +151,7 @@ export async function initializePublicVoteCreditCheckout(
 }
 
 export async function verifyPublicVoteCreditPayment(reference: string, slug: string) {
-  if (!/^[A-Za-z0-9.=-]{8,100}$/.test(reference) || !validSlug(slug)) {
+  if (!/^mandate_[0-9a-f]{32}$/.test(reference) || !validSlug(slug)) {
     return { error: "The payment reference is invalid." };
   }
   try {

@@ -28,6 +28,30 @@ Deno.serve(async (request: Request) => {
 
   if (error || !election) return json(404, { error: "PUBLIC_ELECTION_NOT_FOUND" }, cors);
 
+  const { data: contests, error: contestsError } = await admin
+    .from("contests")
+    .select("id,title,is_required,display_order")
+    .eq("election_id", election.id)
+    .order("display_order", { ascending: true });
+  if (contestsError) return json(500, { error: "PUBLIC_ELECTION_ITEMS_UNAVAILABLE" }, cors);
+
+  const { data: options, error: optionsError } = await admin
+    .from("options")
+    .select("id,contest_id,display_name,display_order")
+    .eq("election_id", election.id)
+    .eq("status", "active")
+    .order("display_order", { ascending: true });
+  if (optionsError) return json(500, { error: "PUBLIC_ELECTION_ITEMS_UNAVAILABLE" }, cors);
+
+  const items = (contests ?? []).map((contest) => ({
+    id: contest.id,
+    title: contest.title,
+    required: contest.is_required,
+    options: (options ?? [])
+      .filter((option) => option.contest_id === contest.id)
+      .map((option) => ({ id: option.id, displayName: option.display_name })),
+  }));
+
   return json(200, {
     election: {
       title: election.title,
@@ -41,6 +65,7 @@ Deno.serve(async (request: Request) => {
       pricePerCreditMinor: election.price_per_credit_minor,
       maxCreditsPerParticipant: election.max_credits_per_participant,
       contactVerificationRequired: election.contact_verification_required,
+      contests: items,
     },
   }, cors);
 });

@@ -1,6 +1,6 @@
 import { createSupabaseServerClient } from "../../../../lib/supabase/server";
 
-const referencePattern = /^[A-Za-z0-9.=-]{8,100}$/;
+const referencePattern = /^[A-Za-z0-9._=-]{8,120}$/;
 
 function statusPage(status: number, title: string, message: string, returnPath = "/dashboard") {
   const safeReturnPath = /^\/public-vote\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(returnPath)
